@@ -1385,7 +1385,7 @@ final _levels =
     <
       ({
         String name,
-        WorldMap Function() build,
+        WorldMap Function({required VoidCallback onExit}) build,
         Vector2 spawnPosition,
         double mapTileSize,
       })
@@ -1425,15 +1425,61 @@ class _GamePageState extends State<GamePage> {
   late double _currentLife = 100;
   late double _maxLife = 100;
   bool _isDead = false;
+  bool _hasWon = false;
   int _gameKeyCounter = 0;
 
-  void _nextLevel() {
-    setState(() {
-      _levelIndex = (_levelIndex + 1) % _levels.length;
-      _isDead = false;
-      _currentLife = 100;
-      _gameKeyCounter++;
-    });
+  /// Called by a level's exit. [levelIndex] is the level the exit belongs to,
+  /// so a second exit tile firing after the level has changed is ignored.
+  void _handleLevelExit(int levelIndex) {
+    if (!mounted || _isDead || _hasWon || levelIndex != _levelIndex) return;
+    if (_levelIndex < _levels.length - 1) {
+      setState(() {
+        _levelIndex++;
+        _currentLife = 100;
+        _gameKeyCounter++;
+      });
+      return;
+    }
+    _hasWon = true;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1510),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: Color(0xFFE7D2A4), width: 2),
+        ),
+        title: const Text(
+          'VICTORY',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFFE7D2A4),
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 4,
+          ),
+        ),
+        content: Text(
+          '${widget.character.name} escaped ${_levels[_levelIndex].name}.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8F351F),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              _quitToMenuWithoutConfirm();
+            },
+            child: const Text('MAIN MENU'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _restartLevel() {
@@ -1565,7 +1611,8 @@ class _GamePageState extends State<GamePage> {
 
   @override
   Widget build(BuildContext context) {
-    final level = _levels[_levelIndex];
+    final levelIndex = _levelIndex;
+    final level = _levels[levelIndex];
 
     return Scaffold(
       body: ValueListenableBuilder<GameSettings>(
@@ -1599,7 +1646,9 @@ class _GamePageState extends State<GamePage> {
                   ),
                   child: BonfireWidget(
                     key: ValueKey('${_levelIndex}_${_gameKeyCounter}_${settings.showVirtualJoystick}'),
-                    map: level.build(),
+                    map: level.build(
+                      onExit: () => _handleLevelExit(levelIndex),
+                    ),
                     playerControllers: controllers,
                     player: HeroPlayer(
                       position: level.spawnPosition,
@@ -1672,11 +1721,6 @@ class _GamePageState extends State<GamePage> {
                               ),
                             ],
                           ),
-                          if (_levels.length > 1)
-                            ElevatedButton(
-                              onPressed: _nextLevel,
-                              child: const Text('Next Level'),
-                            ),
                         ],
                       ),
                       const SizedBox(height: 8),
