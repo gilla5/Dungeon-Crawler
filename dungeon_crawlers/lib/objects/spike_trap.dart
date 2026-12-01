@@ -25,7 +25,7 @@ class SpikeTrap extends GameDecoration with WithSensor<Player> {
         _showActiveSprite = true;
         _setActiveSprite();
       }
-      player.life.handleAttack(AttackOriginEnum.WORLD, 10, 'trap');
+      player.life.handleAttack(AttackOriginEnum.WORLD, 5, 'trap');
     });
 
     return super.onLoad();

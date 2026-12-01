@@ -10,14 +10,17 @@ import '../objects/toxic_trap.dart';
 /// (`assets/images/night_vault/map.json`).
 WorldMap buildNightVaultMap() {
   return WorldMapBySpritefusion(
-    WorldMapReader.fromAsset<SpritefusionMap>('night_vault/map.json'),
-    objectsBuilder: {
-      'Traps_8': (position) => SpikeTrap(position: position),
-      'Traps_9': (position) => SpikeTrap(position: position),
-      'Traps_10': (position) => SpikeTrap(position: position),
-      'Traps_11': (position) => SpikeTrap(position: position),
-      'Traps_18': (position) => ToxicTrap(position: position),
-      'Traps_19': (position) => ToxicTrap(position: position),
-    },
+    WorldMapReader.fromAsset<SpritefusionMap>(nightVaultMapAsset),
+    objectsBuilder: nightVaultObjectsBuilder,
   );
 }
+
+const nightVaultMapAsset = 'night_vault/map.json';
+
+/// Keys must match layer names in the map JSON exactly: Bonfire looks the
+/// builder up by layer name only, and a matched layer is not drawn as tiles.
+final Map<String, GameComponent Function(Vector2 position)>
+    nightVaultObjectsBuilder = {
+  'SpikeTraps': (position) => SpikeTrap(position: position),
+  'ToxicTraps': (position) => ToxicTrap(position: position),
+};
