@@ -19,6 +19,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     double sensitivity = 1.0,
     this.onDeath,
     this.onLifeUpdate,
+    this.weaponDamageBonus = 0,
   }) : super(
          size: Vector2(
            tileSize * 3.5 * (character.textureWidth / 96.0),
@@ -68,6 +69,11 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   final double tileSize;
   final VoidCallback? onDeath;
   final void Function(double currentLife, double maxLife)? onLifeUpdate;
+
+  /// Extra melee damage from the equipped weapon, set by the inventory.
+  double weaponDamageBonus;
+
+  double get attackDamage => character.attackStat * 5.0 + weaponDamageBonus;
 
   static Future<SpriteAnimation> _loadAnimation(
     String path, {
@@ -151,7 +157,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     }
 
     attack.melee(
-      damage: character.attackStat * 5.0,
+      damage: attackDamage,
       size: Vector2(width * 0.6, height * 0.6),
       attackFrom: AttackOriginEnum.PLAYER_OR_ALLY,
     );

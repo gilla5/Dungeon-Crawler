@@ -1,8 +1,11 @@
+import 'dart:async' as async;
 import 'dart:ui';
 
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 
+import 'inventory/inventory.dart';
+import 'inventory/inventory_panel.dart';
 import 'maps/molten_depths_map.dart';
 import 'maps/night_vault_map.dart';
 import 'player/hero_player.dart';
@@ -1385,7 +1388,11 @@ final _levels =
     <
       ({
         String name,
-        WorldMap Function({required VoidCallback onExit}) build,
+        WorldMap Function({
+          required VoidCallback onExit,
+          required void Function(GameItem item) onPickup,
+        })
+        build,
         Vector2 spawnPosition,
         double mapTileSize,
       })
@@ -1428,15 +1435,90 @@ class _GamePageState extends State<GamePage> {
   bool _hasWon = false;
   int _gameKeyCounter = 0;
 
+  /// What the player carries this run. It survives level changes; TRY AGAIN
+  /// puts it back to [_levelStartInventory], because pickups respawn.
+  final Inventory _inventory = Inventory();
+  late InventorySnapshot _levelStartInventory = _inventory.snapshot();
+  BonfireGameInterface? _game;
+  String? _pickupMessage;
+  async.Timer? _pickupMessageTimer;
+
+  HeroPlayer? get _hero {
+    final player = _game?.player;
+    return player is HeroPlayer ? player : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _inventory.addListener(_onInventoryChanged);
+  }
+
+  @override
+  void dispose() {
+    _pickupMessageTimer?.cancel();
+    _inventory.dispose();
+    super.dispose();
+  }
+
+  void _onInventoryChanged() {
+    _hero?.weaponDamageBonus = _inventory.damageBonus;
+    if (mounted) setState(() {});
+  }
+
+  void _handlePickup(GameItem item) {
+    if (!mounted) return;
+    _inventory.add(item);
+    _pickupMessageTimer?.cancel();
+    setState(() => _pickupMessage = 'Picked up ${item.name}');
+    _pickupMessageTimer = async.Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _pickupMessage = null);
+    });
+  }
+
+  void _usePotion() {
+    final hero = _hero;
+    if (hero == null) return;
+    final heal = _inventory.usePotion(
+      currentLife: hero.life.value,
+      maxLife: hero.life.max,
+    );
+    if (heal <= 0) return;
+    hero.life.add(heal);
+    setState(() {
+      _currentLife = hero.life.value;
+      _maxLife = hero.life.max;
+    });
+  }
+
+  /// Opens the inventory panel. The game is paused while it is open.
+  Future<void> _openInventory() async {
+    final game = _game;
+    game?.pauseEngine();
+    await showDialog<void>(
+      context: context,
+      builder: (context) => InventoryPanel(
+        inventory: _inventory,
+        currentLife: () => _hero?.life.value ?? _currentLife,
+        maxLife: () => _hero?.life.max ?? _maxLife,
+        attackDamage: () => _hero?.attackDamage,
+        onUsePotion: _usePotion,
+      ),
+    );
+    game?.resumeEngine();
+  }
+
   /// Called by a level's exit. [levelIndex] is the level the exit belongs to,
   /// so a second exit tile firing after the level has changed is ignored.
   void _handleLevelExit(int levelIndex) {
     if (!mounted || _isDead || _hasWon || levelIndex != _levelIndex) return;
     if (_levelIndex < _levels.length - 1) {
+      _levelStartInventory = _inventory.snapshot();
       setState(() {
         _levelIndex++;
         _currentLife = 100;
         _gameKeyCounter++;
+        _game = null;
       });
       return;
     }
@@ -1483,10 +1565,12 @@ class _GamePageState extends State<GamePage> {
   }
 
   void _restartLevel() {
+    _inventory.restore(_levelStartInventory);
     setState(() {
       _isDead = false;
       _currentLife = 100;
       _gameKeyCounter++;
+      _game = null;
     });
   }
 
@@ -1648,6 +1732,7 @@ class _GamePageState extends State<GamePage> {
                     key: ValueKey('${_levelIndex}_${_gameKeyCounter}_${settings.showVirtualJoystick}'),
                     map: level.build(
                       onExit: () => _handleLevelExit(levelIndex),
+                      onPickup: _handlePickup,
                     ),
                     playerControllers: controllers,
                     player: HeroPlayer(
@@ -1664,6 +1749,7 @@ class _GamePageState extends State<GamePage> {
                         }
                       },
                       onDeath: _handleDeath,
+                      weaponDamageBonus: _inventory.damageBonus,
                     ),
                     backgroundColor: Colors.black,
                     debugMode: settings.showFps,
@@ -1677,7 +1763,7 @@ class _GamePageState extends State<GamePage> {
                       moveOnlyMapArea: true,
                     ),
                     globalForces: GlobalForcesSettings(),
-                    onReady: (game) {},
+                    onReady: (game) => _game = game,
                     autofocus: true,
                   ),
                 ),
@@ -1703,6 +1789,16 @@ class _GamePageState extends State<GamePage> {
                                 tooltip: 'Game Settings',
                                 color: const Color(0xFFE7D2A4),
                                 icon: const Icon(Icons.settings_rounded),
+                              ),
+                              IconButton(
+                                onPressed: _openInventory,
+                                tooltip: 'Inventory',
+                                color: const Color(0xFFE7D2A4),
+                                icon: Badge(
+                                  isLabelVisible: _inventory.potions > 0,
+                                  label: Text('${_inventory.potions}'),
+                                  child: const Icon(Icons.backpack_rounded),
+                                ),
                               ),
                               const SizedBox(width: 4),
                               ConstrainedBox(
@@ -1785,6 +1881,22 @@ class _GamePageState extends State<GamePage> {
                           ),
                         ),
                       ),
+                      if (_pickupMessage != null)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 6, left: 4),
+                            child: Text(
+                              _pickupMessage!,
+                              style: const TextStyle(
+                                color: Color(0xFFE7D2A4),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                shadows: [Shadow(blurRadius: 4, color: Colors.black)],
+                              ),
+                            ),
+                          ),
+                        ),
                       const Spacer(),
                       if (settings.showHints)
                         Container(

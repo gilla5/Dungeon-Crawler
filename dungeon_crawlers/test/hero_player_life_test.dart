@@ -19,4 +19,15 @@ void main() {
     expect(reported.last, 0);
     expect(player.isDead, isTrue);
   });
+
+  testWidgets('equipped weapon bonus adds to attack damage', (tester) async {
+    final player = HeroPlayer(
+      position: Vector2.zero(),
+      character: defaultPlayableCharacter,
+    );
+    expect(player.attackDamage, 25);
+
+    player.weaponDamageBonus = 10;
+    expect(player.attackDamage, 35);
+  });
 }

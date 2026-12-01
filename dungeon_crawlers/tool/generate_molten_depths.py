@@ -37,6 +37,7 @@ T = 24  # tile size in pixels
 #   #  wall / solid rock          .  floor          ,  obsidian floor
 #   ~  lava (solid)               v  floor vent grate (decoration)
 #   @  spawn (floor)              E  level exit (floor; an object in the game)
+#   h  health potion pickup       w  weapon pickup (both floor; objects in the game)
 #   Props (solid):  T torch   B red banner   P pillar top   p pillar base
 #                   U brazier bowl   C chest   R barrel   K crate
 #                   F forge fire (top half)  f forge fire (bottom half)
@@ -60,7 +61,7 @@ LAYOUT = r"""
 ####################~~~..................~~~############
 ####################~~~..................~~~############
 ###############################..#######################
-###############################..#######################
+###############################.h#######################
 ###############################..#######################
 ##############################....######################
 ####.T......T......T......T.........T.##################
@@ -69,7 +70,7 @@ LAYOUT = r"""
 ####~~~~~~~~~~~~~~~~.............~~~~~##################
 ####~~~~~~~~~~~~~~~~.............~~~~~##################
 ####~~~~~~~~~..C..~~..~~~~~~~~~~~~..~~##################
-####~~~~~~~~~.........~~~~~~~~~~~~..~~##################
+####~~~~~~~~~..w......~~~~~~~~~~~~..~~##################
 ####~~~~~~~~~R...K....~~~~~~~~~~~~~~~~##################
 ####~~~~~~~~~~~~~~~~...........~~~~~~~##################
 ####~~~~~~~..~~~~~~~...........~~~~~~~##################
@@ -83,7 +84,7 @@ LAYOUT = r"""
 ####~~~~..~~~~~~~~~~~~~~~~~~~~~~~~~~~~##################
 ########..##############################################
 ########..##############################################
-########..##############################################
+########h.##############################################
 ########..##############################################
 #######....#############################################
 ####.T.........T.......T.......T..........T.############
@@ -126,13 +127,13 @@ PROP_IDS = {
     'T': 0, 'B': 4, 'P': 5, 'p': 6, 'U': 7, 'C': 13,
     'F': 14, 'f': 15, 'K': 16, 'R': 17,
 }
-WALKABLE = set('.,~v@E') | set(PROP_IDS)
+WALKABLE = set('.,~v@Ehw') | set(PROP_IDS)
 
 # New tiles drawn into spritesheet slots this map doesn't use. The lava texture
 # covers 2x2 tiles: ids 8 9 on top, 10 11 below (the Night Vault's trap slots).
 LAVA_IDS = (8, 9, 10, 11)
 VENT_ID, OBSIDIAN_ID = 59, 61
-EXIT_ID = 58  # blank tile; the game draws the exit itself
+EXIT_ID = PICKUP_ID = 58  # blank tile; the game draws exits and pickups itself
 CRACKED_IDS = (60, 62, 63)  # glowing-crack floor variants, used beside lava
 # Night Vault tiles that get the basalt recolor (terrain + stone props).
 RECOLOR_IDS = set(range(20, 58)) | {5, 6, 7}
@@ -426,6 +427,7 @@ def build_map():
             overrides[(ex + dx, ey + dy)] = tiles
 
     base, walls, lava, vents, props, exits = [], [], [], [], [], []
+    potions, weapons = [], []
     spawn, fallbacks = None, 0
     for y in range(height):
         for x in range(width):
@@ -449,6 +451,10 @@ def build_map():
                 vents.append((VENT_ID, x, y))
             elif ch == 'E':
                 exits.append((EXIT_ID, x, y))
+            elif ch == 'h':
+                potions.append((PICKUP_ID, x, y))
+            elif ch == 'w':
+                weapons.append((PICKUP_ID, x, y))
             elif ch in PROP_IDS:
                 props.append((PROP_IDS[ch], x, y))
             elif ch == '@':
@@ -464,6 +470,8 @@ def build_map():
             layer('Props', props, True),
             layer('Vents', vents, False),
             layer('Exit', exits, False),
+            layer('Potions', potions, False),
+            layer('Weapons', weapons, False),
             layer('Lava', lava, True),
             layer('Layer_1', walls, True),
             layer('Base', base, False),
