@@ -50,8 +50,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
       if (_isDefending) {
         life.add(damage * 0.5);
       }
-      onLifeUpdate?.call(life.value, life.max);
       _playHurtAnimation();
+    });
+
+    // Fires after the damage is subtracted, so the HUD gets the new value.
+    life.onRemoveLifeListener((_) {
+      onLifeUpdate?.call(life.value, life.max);
     });
 
     life.onDieListener(() {
