@@ -1531,13 +1531,26 @@ class _GamePageState extends State<GamePage> {
     });
   }
 
+  /// How many dialogs that pause the game are open.
+  int _pausingDialogs = 0;
+
+  /// Shows a dialog with the game paused, so nothing can hurt the player
+  /// while they are reading it, and resumes the game when it closes.
+  Future<T?> _showPausedDialog<T>(WidgetBuilder builder) async {
+    _pausingDialogs++;
+    _game?.pauseEngine();
+    try {
+      return await showDialog<T>(context: context, builder: builder);
+    } finally {
+      _pausingDialogs--;
+      if (_pausingDialogs == 0) _game?.resumeEngine();
+    }
+  }
+
   /// Opens the inventory panel. The game is paused while it is open.
   Future<void> _openInventory() async {
-    final game = _game;
-    game?.pauseEngine();
-    await showDialog<void>(
-      context: context,
-      builder: (context) => InventoryPanel(
+    await _showPausedDialog<void>(
+      (context) => InventoryPanel(
         inventory: _inventory,
         currentLife: () => _hero?.life.value ?? _currentLife,
         maxLife: () => _hero?.life.max ?? _maxLife,
@@ -1545,7 +1558,6 @@ class _GamePageState extends State<GamePage> {
         onUsePotion: _usePotion,
       ),
     );
-    game?.resumeEngine();
   }
 
   /// Called by a level's exit. [levelIndex] is the level the exit belongs to,
@@ -1667,11 +1679,9 @@ class _GamePageState extends State<GamePage> {
     );
   }
 
+  /// Opens the settings. The game is paused while they are open.
   void _openInGameSettings() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => const SettingsDialog(),
-    );
+    _showPausedDialog<void>((context) => const SettingsDialog());
   }
 
   void _quitToMenuWithoutConfirm() {
@@ -1684,9 +1694,8 @@ class _GamePageState extends State<GamePage> {
   }
 
   Future<void> _quitToMenu() async {
-    final shouldQuit = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
+    final shouldQuit = await _showPausedDialog<bool>(
+      (context) => AlertDialog(
         title: const Text('Leave dungeon?'),
         content: const Text('Your current progress in this run will be lost.'),
         actions: [
@@ -1809,6 +1818,8 @@ class _GamePageState extends State<GamePage> {
                       _game = game;
                       // Settings may have changed while the level loaded.
                       _applyLiveSettings();
+                      // A dialog opened while the level loaded.
+                      if (_pausingDialogs > 0) game.pauseEngine();
                     },
                     autofocus: true,
                   ),

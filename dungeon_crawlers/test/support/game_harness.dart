@@ -35,9 +35,13 @@ Future<void> runFrames(WidgetTester tester, [int frames = 5]) async {
 
 /// Shows a [GamePage] and runs it until the map, the player and the page's
 /// own reference to the game are all in place.
+///
+/// [whileLoading] runs after the page's first frame, before the level has
+/// loaded.
 Future<BonfireGame> pumpGamePage(
   WidgetTester tester, {
   int levelIndex = lastLevelIndex,
+  Future<void> Function()? whileLoading,
 }) async {
   // Image and sprite caches are static. A load left unfinished by an earlier
   // test in the same file would never complete in this one.
@@ -54,6 +58,7 @@ Future<BonfireGame> pumpGamePage(
       ),
     ),
   );
+  await whileLoading?.call();
 
   bool mapLoaded() {
     final game = currentGame(tester);
