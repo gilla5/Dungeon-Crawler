@@ -893,11 +893,12 @@ class _SettingsDialogState extends State<SettingsDialog>
     Navigator.of(context).pop();
   }
 
+  /// Puts the defaults in the working copy. Like every other control here,
+  /// it takes effect only on SAVE & CLOSE.
   void _resetDefaults() {
     setState(() {
       _workingSettings = const GameSettings();
     });
-    GameSettingsController.instance.resetToDefaults();
   }
 
   @override
