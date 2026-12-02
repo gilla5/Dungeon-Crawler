@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 
+import 'hud/fps_counter.dart';
 import 'inventory/inventory.dart';
 import 'inventory/inventory_panel.dart';
 import 'maps/molten_depths_map.dart';
@@ -1794,7 +1795,6 @@ class _GamePageState extends State<GamePage> {
                       weaponDamageBonus: _inventory.damageBonus,
                     ),
                     backgroundColor: Colors.black,
-                    debugMode: settings.showFps,
                     showCollisionArea: false,
                     collisionAreaColor: Colors.blue,
                     lightingColorGame: Colors.black.withValues(alpha: 0.2),
@@ -1972,6 +1972,17 @@ class _GamePageState extends State<GamePage> {
                   ),
                 ),
               ),
+              if (settings.showFps)
+                // Top right, level with the health bar and below the buttons.
+                const SafeArea(
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 68, right: 12),
+                      child: IgnorePointer(child: FpsCounter()),
+                    ),
+                  ),
+                ),
             ],
           );
         },
