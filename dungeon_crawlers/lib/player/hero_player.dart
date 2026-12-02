@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../settings/game_settings.dart';
 import 'playable_character.dart';
+import 'tile_seams.dart';
 
 class HeroPlayer extends SimplePlayer with WithCollision {
   bool _isAttacking = false;
@@ -65,6 +66,20 @@ class HeroPlayer extends SimplePlayer with WithCollision {
       onLifeUpdate?.call(0, life.max);
       _playDeathAnimation();
     });
+
+    collision.onBlockMovementListener(_isBlockedBy);
+  }
+
+  /// Decides whether touching [other] stops the hero. Everything solid does,
+  /// except a wall tile touched only across the seam it shares with the tile
+  /// next to it: see [touchesOnlySeam].
+  bool _isBlockedBy(Set<Vector2> intersectionPoints, GameComponent other) {
+    if (other is! TileWithCollision) return true;
+    final wallTiles = gameRef
+        .collisions()
+        .where((hitbox) => hitbox.parent is TileWithCollision)
+        .map((hitbox) => hitbox.toAbsoluteRect());
+    return !touchesOnlySeam(rectCollision, other.rectCollision, wallTiles);
   }
 
   final PlayableCharacter character;

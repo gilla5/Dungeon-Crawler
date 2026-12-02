@@ -33,6 +33,15 @@ Future<void> runFrames(WidgetTester tester, [int frames = 5]) async {
   }
 }
 
+/// Advances a loaded level by [frames] frames without waiting on real time.
+/// Enough for movement and collisions; use [runFrames] when something new has
+/// to be decoded, such as an attack animation.
+Future<void> pumpFrames(WidgetTester tester, [int frames = 1]) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
 /// Shows a [GamePage] and runs it until the map, the player and the page's
 /// own reference to the game are all in place.
 ///
