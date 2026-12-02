@@ -92,6 +92,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
 
   double get attackDamage => character.attackStat * 5.0 + weaponDamageBonus;
 
+  /// Side of the hero's collision square, in tiles. This is the size the Dark
+  /// Knight has always had: 28% of its 3.5-tile sprite.
+  static const _bodySizeInTiles = 0.98;
+
   /// What the hit being applied should cost while defending, or null when the
   /// player is not defending.
   double? _defendedDamage;
@@ -140,12 +144,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   @override
   Future<void> onLoad() async {
     paint.filterQuality = FilterQuality.none;
-    add(
-      RectangleHitbox(
-        size: Vector2(size.x * 0.28, size.y * 0.28),
-        position: Vector2(size.x * 0.36, size.y * 0.36),
-      ),
-    );
+    // Every character collides as the same square, centred on its sprite and
+    // a little under one tile so that it fits a one-tile gap. It used to be a
+    // fraction of the sprite frame, which gave the characters drawn in a
+    // 100x100 frame a box wider than a tile and far larger than their art.
+    final body = Vector2.all(tileSize * _bodySizeInTiles);
+    add(RectangleHitbox(size: body, position: (size - body) / 2));
     return super.onLoad();
   }
 

@@ -50,6 +50,7 @@ Future<void> pumpFrames(WidgetTester tester, [int frames = 1]) async {
 Future<BonfireGame> pumpGamePage(
   WidgetTester tester, {
   int levelIndex = lastLevelIndex,
+  PlayableCharacter character = defaultPlayableCharacter,
   Future<void> Function()? whileLoading,
 }) async {
   // Image and sprite caches are static. A load left unfinished by an earlier
@@ -61,10 +62,7 @@ Future<BonfireGame> pumpGamePage(
 
   await tester.pumpWidget(
     MaterialApp(
-      home: GamePage(
-        character: defaultPlayableCharacter,
-        levelIndex: levelIndex,
-      ),
+      home: GamePage(character: character, levelIndex: levelIndex),
     ),
   );
   await whileLoading?.call();
