@@ -135,6 +135,14 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   }
 
   @override
+  void onJoystickChangeDirectional(JoystickDirectionalEvent event) {
+    // A dead hero cannot be steered. Moving would also cut the death
+    // animation short, because a change of direction replaces it.
+    if (_isDead) return;
+    super.onJoystickChangeDirectional(event);
+  }
+
+  @override
   void onJoystickAction(JoystickActionEvent event) {
     if (event.event == ActionEvent.DOWN) {
       if (event.id == 1 ||
@@ -169,6 +177,11 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         ),
         stepTime: 0.08,
       );
+      // The hero may have died while the animation loaded.
+      if (_isDead) {
+        _isAttacking = false;
+        return;
+      }
 
       animation?.playOnce(
         anim,
@@ -201,6 +214,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         ),
         stepTime: 0.1,
       );
+      if (_isDead) {
+        _isDefending = false;
+        return;
+      }
 
       animation?.playOnce(
         anim,
@@ -229,6 +246,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         ),
         stepTime: 0.09,
       );
+      if (_isDead) {
+        _isJumping = false;
+        return;
+      }
 
       animation?.playOnce(
         anim,
@@ -253,6 +274,8 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         ),
         stepTime: 0.08,
       );
+      // Must not replace the death animation of a hit that killed.
+      if (_isDead) return;
       animation?.playOnce(anim);
     }
   }
@@ -260,6 +283,9 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   Future<void> _playDeathAnimation() async {
     if (_isDead) return;
     _isDead = true;
+    // Forget the direction being held and stop where the hero fell.
+    idle();
+    stop();
 
     if (character.deathAsset != null) {
       final anim = await _loadAnimation(
