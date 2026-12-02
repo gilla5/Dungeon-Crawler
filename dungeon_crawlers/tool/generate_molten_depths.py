@@ -38,7 +38,9 @@ T = 24  # tile size in pixels
 #   ~  lava (solid)               v  floor vent grate (decoration)
 #   @  spawn (floor)              E  level exit (floor; an object in the game)
 #   h  health potion pickup       w  weapon pickup (both floor; objects in the game)
-#   Props (solid):  T torch   B red banner   P pillar top   p pillar base
+#   Wall decor (hangs on the wall face; the player walks in front of it):
+#                   T torch   B red banner
+#   Props (solid):  P pillar top   p pillar base
 #                   U brazier bowl   C chest   R barrel   K crate
 #                   F forge fire (top half)  f forge fire (bottom half)
 # ---------------------------------------------------------------------------
@@ -127,6 +129,10 @@ PROP_IDS = {
     'T': 0, 'B': 4, 'P': 5, 'p': 6, 'U': 7, 'C': 13,
     'F': 14, 'f': 15, 'K': 16, 'R': 17,
 }
+# Torches and banners go in their own layer with no collider. The wall face
+# they hang on is walkable, so a solid torch would block a tile of wall that
+# the bare bricks beside it do not.
+WALL_DECOR = set('TB')
 WALKABLE = set('.,~v@Ehw') | set(PROP_IDS)
 
 # New tiles drawn into spritesheet slots this map doesn't use. The lava texture
@@ -427,6 +433,7 @@ def build_map():
             overrides[(ex + dx, ey + dy)] = tiles
 
     base, walls, lava, vents, props, exits = [], [], [], [], [], []
+    wall_decor = []
     potions, weapons = [], []
     spawn, fallbacks = None, 0
     for y in range(height):
@@ -455,6 +462,8 @@ def build_map():
                 potions.append((PICKUP_ID, x, y))
             elif ch == 'w':
                 weapons.append((PICKUP_ID, x, y))
+            elif ch in WALL_DECOR:
+                wall_decor.append((PROP_IDS[ch], x, y))
             elif ch in PROP_IDS:
                 props.append((PROP_IDS[ch], x, y))
             elif ch == '@':
@@ -468,6 +477,7 @@ def build_map():
         'tileSize': T, 'mapWidth': width, 'mapHeight': height,
         'layers': [
             layer('Props', props, True),
+            layer('WallDecor', wall_decor, False),
             layer('Vents', vents, False),
             layer('Exit', exits, False),
             layer('Potions', potions, False),

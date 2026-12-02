@@ -16,6 +16,10 @@ import '../objects/vent_hazard.dart';
 /// the player like a wall; the floor vents erupt on a timer. [onExit] is
 /// called when the player walks onto the level exit in the forge room,
 /// [onPickup] when they walk onto an item.
+///
+/// In the map, `Props` is the solid furniture. Torches and banners are in
+/// `WallDecor`, which has no collider: they hang on the wall face, which the
+/// player can walk onto, so they must not block either.
 WorldMap buildMoltenDepthsMap({
   required VoidCallback onExit,
   required void Function(GameItem item) onPickup,

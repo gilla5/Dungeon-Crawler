@@ -14,6 +14,10 @@ import '../objects/toxic_trap.dart';
 /// A large dungeon map loaded directly from the SpriteFusion JSON asset
 /// (`assets/images/night_vault/map.json`). [onExit] is called when the player
 /// walks onto the level exit, [onPickup] when they walk onto an item.
+///
+/// In the map, `Props` is the solid furniture. Torches and banners are in
+/// `WallDecor`, which has no collider: they hang on the wall face, which the
+/// player can walk onto, so they must not block either.
 WorldMap buildNightVaultMap({
   required VoidCallback onExit,
   required void Function(GameItem item) onPickup,
