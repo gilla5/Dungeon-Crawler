@@ -1469,9 +1469,22 @@ class _GamePageState extends State<GamePage> {
   /// so later changes have to be pushed into the game here.
   void _applyLiveSettings() {
     final game = _game;
-    if (game == null) return;
+    if (game == null || !mounted) return;
     final settings = GameSettingsController.instance.value;
     _showJoystick(game, show: settings.showVirtualJoystick);
+
+    final zoom = _cameraZoomFor(settings);
+    if ((game.camera.zoom - zoom).abs() > 0.0001) {
+      game.camera.zoom = zoom;
+      // How far the camera may travel depends on how much of the map it shows.
+      game.camera.updateBoundsAndZoomFit();
+    }
+  }
+
+  double _cameraZoomFor(GameSettings settings) {
+    final tileSize = _levels[_levelIndex].mapTileSize;
+    return getZoomFromMaxVisibleTile(context, tileSize, 16) *
+        settings.cameraZoom;
   }
 
   void _showJoystick(BonfireGameInterface game, {required bool show}) {
@@ -1788,7 +1801,7 @@ class _GamePageState extends State<GamePage> {
                     colorFilter: GameColorFilter(),
                     components: const [],
                     cameraConfig: CameraConfig(
-                      zoom: getZoomFromMaxVisibleTile(context, level.mapTileSize, 16) * settings.cameraZoom,
+                      zoom: _cameraZoomFor(settings),
                       moveOnlyMapArea: true,
                     ),
                     globalForces: GlobalForcesSettings(),
