@@ -47,15 +47,17 @@ class HeroPlayer extends SimplePlayer with WithCollision {
            ),
          ),
        ) {
+    // Bonfire calls this before it subtracts the damage. The defend reduction
+    // cannot be applied here as a heal, because a heal at full life is capped
+    // away; it is only noted, and applied once the damage has been taken.
     life.onReceiveDamageListener((_, damage, id) {
-      if (_isDefending) {
-        life.add(damage * 0.5);
-      }
+      _defendedDamage = _isDefending ? damage * 0.5 : null;
       _playHurtAnimation();
     });
 
     // Fires after the damage is subtracted, so the HUD gets the new value.
-    life.onRemoveLifeListener((_) {
+    life.onRemoveLifeListener((removed) {
+      _giveBackBlockedDamage(removed);
       onLifeUpdate?.call(life.value, life.max);
     });
 
@@ -74,6 +76,28 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   double weaponDamageBonus;
 
   double get attackDamage => character.attackStat * 5.0 + weaponDamageBonus;
+
+  /// What the hit being applied should cost while defending, or null when the
+  /// player is not defending.
+  double? _defendedDamage;
+
+  /// Bonfire has already taken [removed] life for the whole hit. While
+  /// defending, puts back the difference so only the reduced damage is lost.
+  /// This runs before Bonfire checks for death, so a defended hit kills only
+  /// if the reduced damage is enough.
+  void _giveBackBlockedDamage(double removed) {
+    final defended = _defendedDamage;
+    _defendedDamage = null;
+    if (defended == null) return;
+
+    final lifeBeforeHit = life.value + removed;
+    final lifeAfterDefendedHit = lifeBeforeHit > defended
+        ? lifeBeforeHit - defended
+        : 0.0;
+    if (lifeAfterDefendedHit > life.value) {
+      life.add(lifeAfterDefendedHit - life.value);
+    }
+  }
 
   static Future<SpriteAnimation> _loadAnimation(
     String path, {
