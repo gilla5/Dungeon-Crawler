@@ -1453,13 +1453,38 @@ class _GamePageState extends State<GamePage> {
   void initState() {
     super.initState();
     _inventory.addListener(_onInventoryChanged);
+    GameSettingsController.instance.addListener(_applyLiveSettings);
   }
 
   @override
   void dispose() {
+    GameSettingsController.instance.removeListener(_applyLiveSettings);
     _pickupMessageTimer?.cancel();
     _inventory.dispose();
     super.dispose();
+  }
+
+  /// Applies the settings a running game can take on without being rebuilt.
+  /// Bonfire reads its widget's arguments only once, when the game is created,
+  /// so later changes have to be pushed into the game here.
+  void _applyLiveSettings() {
+    final game = _game;
+    if (game == null) return;
+    final settings = GameSettingsController.instance.value;
+    _showJoystick(game, show: settings.showVirtualJoystick);
+  }
+
+  void _showJoystick(BonfireGameInterface game, {required bool show}) {
+    final joysticks = game.queryHud<Joystick>().where((j) => !j.isRemoving);
+    if (!show) {
+      for (final joystick in joysticks.toList()) {
+        joystick.removeFromParent();
+      }
+    } else if (joysticks.isEmpty) {
+      game.addHud(
+        Joystick(directional: JoystickDirectional(), observer: game.player),
+      );
+    }
   }
 
   void _onInventoryChanged() {
@@ -1730,7 +1755,10 @@ class _GamePageState extends State<GamePage> {
                     BlendMode.darken,
                   ),
                   child: BonfireWidget(
-                    key: ValueKey('${_levelIndex}_${_gameKeyCounter}_${settings.showVirtualJoystick}'),
+                    // Only a new level or a retry may rebuild the game. A
+                    // setting must never be part of this key: it would
+                    // restart the level when the setting changes.
+                    key: ValueKey('${_levelIndex}_$_gameKeyCounter'),
                     map: level.build(
                       onExit: () => _handleLevelExit(levelIndex),
                       onPickup: _handlePickup,
@@ -1764,7 +1792,11 @@ class _GamePageState extends State<GamePage> {
                       moveOnlyMapArea: true,
                     ),
                     globalForces: GlobalForcesSettings(),
-                    onReady: (game) => _game = game,
+                    onReady: (game) {
+                      _game = game;
+                      // Settings may have changed while the level loaded.
+                      _applyLiveSettings();
+                    },
                     autofocus: true,
                   ),
                 ),
