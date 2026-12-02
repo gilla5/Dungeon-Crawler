@@ -43,21 +43,33 @@ class SpikeTrap extends GameDecoration with WithSensor<Player> {
     }
   }
 
-  Future<void> _setSafeSprite() async {
-    final safe = await MapAssetsManager.getFutureSprite(
-      'night_vault/traps/Trap-Spikes-Floor.png',
+  static const _sheet = 'night_vault/traps/Trap-Spikes-Floor.png';
+
+  /// The flat frame, shown while nobody stands on the trap.
+  static Future<Sprite> loadSafeSprite() {
+    return MapAssetsManager.getFutureSprite(
+      _sheet,
       position: Vector2(0, 0),
       size: Vector2(24, 24),
     );
-    sprite = safe;
+  }
+
+  /// The raised-spikes frame, shown while the trap is stepped on.
+  ///
+  /// `position` is a frame index, not pixels: Bonfire multiplies it by `size`.
+  static Future<Sprite> loadRaisedSprite() {
+    return MapAssetsManager.getFutureSprite(
+      _sheet,
+      position: Vector2(3, 0),
+      size: Vector2(24, 24),
+    );
+  }
+
+  Future<void> _setSafeSprite() async {
+    sprite = await loadSafeSprite();
   }
 
   Future<void> _setActiveSprite() async {
-    final active = await MapAssetsManager.getFutureSprite(
-      'night_vault/traps/Trap-Spikes-Floor.png',
-      position: Vector2(72, 0),
-      size: Vector2(24, 24),
-    );
-    sprite = active;
+    sprite = await loadRaisedSprite();
   }
 }
