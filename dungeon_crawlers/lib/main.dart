@@ -1575,6 +1575,9 @@ class _GamePageState extends State<GamePage> {
       return;
     }
     _hasWon = true;
+    // The run is over. Stop the game so a vent next to the exit cannot kill
+    // the player behind the victory dialog.
+    _game?.pauseEngine();
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -1627,7 +1630,8 @@ class _GamePageState extends State<GamePage> {
   }
 
   void _handleDeath() {
-    if (_isDead) return;
+    // A player who has already won cannot lose the run.
+    if (_isDead || _hasWon) return;
     setState(() {
       _isDead = true;
     });
