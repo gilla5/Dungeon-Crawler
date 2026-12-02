@@ -1631,7 +1631,7 @@ class _GamePageState extends State<GamePage> {
 
   void _handleDeath() {
     // A player who has already won cannot lose the run.
-    if (_isDead || _hasWon) return;
+    if (!mounted || _isDead || _hasWon) return;
     setState(() {
       _isDead = true;
     });
