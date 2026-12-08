@@ -1,6 +1,12 @@
+import 'dart:math';
+
 import 'package:bonfire/base/listener_game_widget.dart';
 import 'package:bonfire/bonfire.dart';
 import 'package:bonfire/map/util/map_assets_manager.dart';
+import 'package:dungeon_crawlers/enemies/dungeon_enemy.dart';
+import 'package:dungeon_crawlers/enemies/enemy_spawns.dart';
+import 'package:dungeon_crawlers/enemies/enemy_type.dart';
+import 'package:dungeon_crawlers/inventory/inventory.dart';
 import 'package:dungeon_crawlers/main.dart';
 import 'package:dungeon_crawlers/objects/level_exit.dart';
 import 'package:dungeon_crawlers/player/hero_player.dart';
@@ -21,6 +27,76 @@ BonfireGame currentGame(WidgetTester tester) {
 }
 
 HeroPlayer heroOf(BonfireGame game) => game.player! as HeroPlayer;
+
+/// The enemies each level starts with, by level index.
+const levelEnemySpawns = [nightVaultEnemySpawns, moltenDepthsEnemySpawns];
+
+/// The enemies in [game] that have not been defeated.
+List<DungeonEnemy> enemiesOf(BonfireGame game) {
+  return game.query<DungeonEnemy>().where((e) => !e.isDead).toList();
+}
+
+/// How far apart the middles of the hero's and [enemy]'s bodies are.
+double distanceToHero(BonfireGame game, DungeonEnemy enemy) {
+  return (heroOf(game).rectCollision.center - enemy.rectCollision.center)
+      .distance;
+}
+
+/// Puts a new enemy into the running game with the middle of its body
+/// [offset] from the middle of the hero's, and runs the game until it is in
+/// the world. A level's own enemies are too far from the hero to test with.
+Future<DungeonEnemy> addEnemy(
+  WidgetTester tester,
+  BonfireGame game, {
+  required Vector2 offset,
+  EnemyType type = vaultSentry,
+  void Function(EnemyType type)? onDefeated,
+  void Function(GameItem item)? onPickup,
+  Random? random,
+}) async {
+  final enemy = DungeonEnemy(
+    type: type,
+    bodyCentre: heroOf(game).rectCollision.center.toVector2() + offset,
+    onDefeated: onDefeated,
+    onPickup: onPickup,
+    random: random,
+  );
+  game.add(enemy);
+  for (var i = 0; i < 200 && !enemy.isMounted; i++) {
+    await runFrames(tester, 1);
+  }
+  expect(enemy.isMounted, isTrue, reason: 'the enemy did not load');
+  return enemy;
+}
+
+/// Whether [game] has loaded all of level [levelIndex]: the map, the hero
+/// and every enemy the level starts with.
+bool levelLoaded(BonfireGame game, int levelIndex) {
+  return game.isLoaded &&
+      (game.player?.isMounted ?? false) &&
+      game.query<LevelExit>().isNotEmpty &&
+      game.query<DungeonEnemy>().length >= levelEnemySpawns[levelIndex].length;
+}
+
+/// Runs frames until the page shows a different, loaded game than [after],
+/// as it does after TRY AGAIN or a level exit.
+Future<BonfireGame> waitForNewGame(
+  WidgetTester tester, {
+  required BonfireGame after,
+  int levelIndex = lastLevelIndex,
+}) async {
+  bool ready() {
+    final game = currentGame(tester);
+    return !identical(game, after) && levelLoaded(game, levelIndex);
+  }
+
+  for (var i = 0; i < 600 && !ready(); i++) {
+    await runFrames(tester, 1);
+  }
+  expect(ready(), isTrue, reason: 'the new level did not finish loading');
+  await runFrames(tester, 10);
+  return currentGame(tester);
+}
 
 /// The on-screen action button a screen reader calls [label]: 'Attack' or
 /// 'Defend'. The buttons show an icon and no text, so that is their only name.
@@ -50,8 +126,8 @@ Future<void> pumpFrames(WidgetTester tester, [int frames = 1]) async {
   }
 }
 
-/// Shows a [GamePage] and runs it until the map, the player and the page's
-/// own reference to the game are all in place.
+/// Shows a [GamePage] and runs it until the map, the player, the level's
+/// enemies and the page's own reference to the game are all in place.
 ///
 /// [whileLoading] runs after the page's first frame, before the level has
 /// loaded.
@@ -75,12 +151,7 @@ Future<BonfireGame> pumpGamePage(
   );
   await whileLoading?.call();
 
-  bool mapLoaded() {
-    final game = currentGame(tester);
-    return game.isLoaded &&
-        (game.player?.isMounted ?? false) &&
-        game.query<LevelExit>().isNotEmpty;
-  }
+  bool mapLoaded() => levelLoaded(currentGame(tester), levelIndex);
 
   for (var i = 0; i < 600 && !mapLoaded(); i++) {
     await runFrames(tester, 1);

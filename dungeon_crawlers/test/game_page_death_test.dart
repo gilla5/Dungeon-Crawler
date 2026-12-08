@@ -32,6 +32,27 @@ void main() {
     expect(find.text('YOU DIED'), findsOneWidget);
   });
 
+  testWidgets('the system back button does not close YOU DIED, which would '
+      'leave a stopped game and no way to try again', (tester) async {
+    final game = await pumpGamePage(tester);
+    heroOf(game).onDeath!();
+    await runFrames(tester, 20);
+    expect(find.text('YOU DIED'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await runFrames(tester, 20);
+
+    expect(find.text('YOU DIED'), findsOneWidget);
+    expect(game.paused, isTrue);
+
+    // Its own buttons still close it.
+    await tester.tap(find.text('TRY AGAIN'));
+    final retry = await waitForNewGame(tester, after: game);
+    expect(find.text('YOU DIED'), findsNothing);
+    expect(retry.paused, isFalse);
+    expect(find.text('100/100'), findsOneWidget);
+  });
+
   testWidgets('a death reported after the page is gone is ignored', (
     tester,
   ) async {

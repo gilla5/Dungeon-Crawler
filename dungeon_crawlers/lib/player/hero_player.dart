@@ -3,13 +3,18 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/services.dart';
 
+import '../effects/combat_feedback.dart';
+import '../effects/slash_effect.dart';
 import '../settings/game_settings.dart';
+import 'hero_combat.dart';
 import 'playable_character.dart';
-import 'tile_seams.dart';
+import 'wall_contact.dart';
 
 class HeroPlayer extends SimplePlayer with WithCollision {
-  bool _isAttacking = false;
-  bool _isDefending = false;
+  /// When the next blow may land and how long the guard stays up. Timers
+  /// counted in [update], so they hold for every character and no walking
+  /// or turning cuts them short.
+  final HeroCombat _combat = HeroCombat();
   bool _isJumping = false;
   bool _isDead = false;
 
@@ -52,7 +57,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     // cannot be applied here as a heal, because a heal at full life is capped
     // away; it is only noted, and applied once the damage has been taken.
     life.onReceiveDamageListener((_, damage, id) {
-      _defendedDamage = _isDefending ? damage * 0.5 : null;
+      _defendedDamage = _combat.isDefending
+          ? _combat.damageTaken(damage)
+          : null;
+      _hurtFlash = hurtFlashTime;
       _playHurtAnimation();
     });
 
@@ -67,19 +75,9 @@ class HeroPlayer extends SimplePlayer with WithCollision {
       _playDeathAnimation();
     });
 
-    collision.onBlockMovementListener(_isBlockedBy);
-  }
-
-  /// Decides whether touching [other] stops the hero. Everything solid does,
-  /// except a wall tile touched only across the seam it shares with the tile
-  /// next to it: see [touchesOnlySeam].
-  bool _isBlockedBy(Set<Vector2> intersectionPoints, GameComponent other) {
-    if (other is! TileWithCollision) return true;
-    final wallTiles = gameRef
-        .collisions()
-        .where((hitbox) => hitbox.parent is TileWithCollision)
-        .map((hitbox) => hitbox.toAbsoluteRect());
-    return !touchesOnlySeam(rectCollision, other.rectCollision, wallTiles);
+    // Everything solid stops the hero, except the seam between two wall
+    // tiles: see [solidContact].
+    collision.onBlockMovementListener((_, other) => solidContact(this, other));
   }
 
   final PlayableCharacter character;
@@ -90,7 +88,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   /// Extra melee damage from the equipped weapon, set by the inventory.
   double weaponDamageBonus;
 
-  double get attackDamage => character.attackStat * 5.0 + weaponDamageBonus;
+  double get attackDamage => HeroCombat.attackDamage(
+    attackStat: character.attackStat,
+    weaponBonus: weaponDamageBonus,
+  );
 
   /// Side of the hero's collision square, in tiles. This is the size the Dark
   /// Knight has always had: 28% of its 3.5-tile sprite.
@@ -99,6 +100,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   /// What the hit being applied should cost while defending, or null when the
   /// player is not defending.
   double? _defendedDamage;
+
+  /// Time left of the flash that shows a hit on a character with no hurt
+  /// animation.
+  double _hurtFlash = 0;
 
   /// Bonfire has already taken [removed] life for the whole hit. While
   /// defending, puts back the difference so only the reduced damage is lost.
@@ -139,6 +144,28 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     super.update(dt);
     final sensitivity = GameSettingsController.instance.value.joystickSensitivity;
     speed = tileSize * 4.5 * sensitivity;
+    _combat.tick(dt);
+    if (_hurtFlash > 0) _hurtFlash -= dt;
+    _updateTint();
+  }
+
+  /// A raised guard shows as a wash of colour on every character, for
+  /// exactly as long as it is up. The knight has a guard animation as well,
+  /// but walking, turning or being hit ends that early while the guard
+  /// holds, so it cannot be what tells the player they are covered.
+  ///
+  /// The characters drawn from idle-and-walk sheets have no art for being
+  /// hit either, and flash instead. The knight's hurt animation does that.
+  void _updateTint() {
+    if (_isDead) {
+      applyTint(paint, null);
+    } else if (_hurtFlash > 0 && character.hurtAsset == null) {
+      applyTint(paint, hurtTint);
+    } else if (_combat.isDefending) {
+      applyTint(paint, guardTint);
+    } else {
+      applyTint(paint, null);
+    }
   }
 
   @override
@@ -184,8 +211,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   }
 
   Future<void> execAttack() async {
-    if (_isAttacking || _isDead) return;
-    _isAttacking = true;
+    if (_isDead || !_combat.startAttack()) return;
 
     if (character.attackAsset != null) {
       final anim = await _loadAnimation(
@@ -198,37 +224,42 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         stepTime: 0.08,
       );
       // The hero may have died while the animation loaded.
-      if (_isDead) {
-        _isAttacking = false;
-        return;
-      }
+      if (_isDead) return;
 
       // useCompFlip, here and wherever an animation is played once: the
       // sheets are drawn facing right, and without it Bonfire draws them
       // unmirrored, so a hero facing left turns round to swing while the
       // blow lands behind it.
-      animation?.playOnce(
-        anim,
-        useCompFlip: true,
-        onFinish: () {
-          _isAttacking = false;
-        },
-      );
+      animation?.playOnce(anim, useCompFlip: true);
     } else {
-      _isAttacking = false;
+      // No swing to play: draw the arc of the blow instead.
+      gameRef.add(
+        SlashEffect(
+          fighter: this,
+          direction: direction.toRadians(),
+          offset: tileSize * 0.6,
+          reach: tileSize,
+        ),
+      );
     }
 
     attack.melee(
       damage: attackDamage,
       size: Vector2(width * 0.6, height * 0.6),
+      // Bonfire's push moves the victim in one jump and checks for a wall
+      // the wrong way round when pushing left or up. Enemies do their own
+      // knockback.
+      withPush: false,
       attackFrom: AttackOriginEnum.PLAYER_OR_ALLY,
     );
   }
 
   Future<void> execDefend() async {
-    if (_isDefending || _isDead) return;
-    _isDefending = true;
+    if (_isDead || !_combat.startDefend()) return;
 
+    // The guard is up from this moment for [HeroCombat.defendWindow], and
+    // the tint in [_updateTint] shows it for as long. The animation is extra,
+    // for a character that has one.
     if (character.defendAsset != null) {
       final anim = await _loadAnimation(
         character.defendAsset!,
@@ -239,22 +270,9 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         ),
         stepTime: 0.1,
       );
-      if (_isDead) {
-        _isDefending = false;
-        return;
-      }
+      if (_isDead) return;
 
-      animation?.playOnce(
-        anim,
-        useCompFlip: true,
-        onFinish: () {
-          _isDefending = false;
-        },
-      );
-    } else {
-      Future.delayed(const Duration(milliseconds: 400), () {
-        _isDefending = false;
-      });
+      animation?.playOnce(anim, useCompFlip: true);
     }
   }
 

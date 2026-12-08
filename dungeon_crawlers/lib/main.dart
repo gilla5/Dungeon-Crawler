@@ -4,6 +4,9 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 
+import 'enemies/dungeon_enemy.dart';
+import 'enemies/enemy_spawns.dart';
+import 'enemies/enemy_type.dart';
 import 'hud/controls_hint.dart';
 import 'hud/fps_counter.dart';
 import 'hud/touch_action_buttons.dart';
@@ -1387,7 +1390,8 @@ class _MapCard extends StatelessWidget {
 }
 
 /// The playable levels, in order. Each entry pairs a display name with the
-/// function that builds that level's [WorldMap], player spawn position, and tile size.
+/// function that builds that level's [WorldMap], player spawn position, tile size,
+/// and the enemies that stand in it when it starts.
 final _levels =
     <
       ({
@@ -1399,6 +1403,7 @@ final _levels =
         build,
         Vector2 spawnPosition,
         double mapTileSize,
+        List<EnemySpawn> enemies,
       })
     >[
       (
@@ -1409,6 +1414,7 @@ final _levels =
           24 * 56,
         ), // Starting point in top-left room near upper bookcases
         mapTileSize: 24,
+        enemies: nightVaultEnemySpawns,
       ),
       (
         name: 'The Molten Depths',
@@ -1418,6 +1424,7 @@ final _levels =
           24 * 72,
         ), // Cooled Landing, the safe room at the south end
         mapTileSize: 24,
+        enemies: moltenDepthsEnemySpawns,
       ),
     ];
 
@@ -1448,6 +1455,15 @@ class _GamePageState extends State<GamePage> {
   /// first TRY AGAIN, by which time the level's pickups are already in it.
   late InventorySnapshot _levelStartInventory;
   BonfireGameInterface? _game;
+
+  /// The game of the level attempt being played: its map, hero and enemies.
+  /// Built once, by [_buildGame], and shown again unchanged every time the
+  /// page rebuilds, which it does whenever the health bar moves. Bonfire
+  /// only ever uses the first widget it is given, so building a new one each
+  /// time made a map, a hero and every enemy just to throw them away.
+  /// Cleared when the level changes or is retried, so that the next build
+  /// starts a new game with everything back in place.
+  Widget? _gameWidget;
   String? _pickupMessage;
   async.Timer? _pickupMessageTimer;
 
@@ -1525,8 +1541,19 @@ class _GamePageState extends State<GamePage> {
   void _handlePickup(GameItem item) {
     if (!mounted) return;
     _inventory.add(item);
+    _showMessage('Picked up ${item.name}');
+  }
+
+  /// Called by an enemy as it dies.
+  void _handleEnemyDefeated(EnemyType type) {
+    if (!mounted) return;
+    _showMessage('${type.name} defeated');
+  }
+
+  /// Shows [message] under the health bar for two seconds.
+  void _showMessage(String message) {
     _pickupMessageTimer?.cancel();
-    setState(() => _pickupMessage = 'Picked up ${item.name}');
+    setState(() => _pickupMessage = message);
     _pickupMessageTimer = async.Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _pickupMessage = null);
     });
@@ -1559,7 +1586,9 @@ class _GamePageState extends State<GamePage> {
       return await showDialog<T>(context: context, builder: builder);
     } finally {
       _pausingDialogs--;
-      if (_pausingDialogs == 0) _game?.resumeEngine();
+      // Once the run is over the game stays stopped behind YOU DIED or
+      // VICTORY, whatever closes over it.
+      if (_pausingDialogs == 0 && !_isDead && !_hasWon) _game?.resumeEngine();
     }
   }
 
@@ -1587,6 +1616,7 @@ class _GamePageState extends State<GamePage> {
         _currentLife = 100;
         _gameKeyCounter++;
         _game = null;
+        _gameWidget = null;
       });
       return;
     }
@@ -1597,7 +1627,8 @@ class _GamePageState extends State<GamePage> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      // Only its button closes it: see [_runOverDialog].
+      builder: (context) => _runOverDialog(
         backgroundColor: const Color(0xFF1C1510),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
@@ -1635,6 +1666,29 @@ class _GamePageState extends State<GamePage> {
     );
   }
 
+  /// The dialog that ends a run, YOU DIED or VICTORY. The system back button
+  /// must not close it: the game is stopped behind it and stays stopped, so
+  /// the player would be left looking at a still picture with no TRY AGAIN.
+  /// `barrierDismissible: false` only covers a tap outside the dialog.
+  Widget _runOverDialog({
+    required Color backgroundColor,
+    required ShapeBorder shape,
+    required Widget title,
+    required Widget content,
+    required List<Widget> actions,
+  }) {
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        backgroundColor: backgroundColor,
+        shape: shape,
+        title: title,
+        content: content,
+        actions: actions,
+      ),
+    );
+  }
+
   void _restartLevel() {
     _inventory.restore(_levelStartInventory);
     setState(() {
@@ -1642,6 +1696,7 @@ class _GamePageState extends State<GamePage> {
       _currentLife = 100;
       _gameKeyCounter++;
       _game = null;
+      _gameWidget = null;
     });
   }
 
@@ -1651,10 +1706,14 @@ class _GamePageState extends State<GamePage> {
     setState(() {
       _isDead = true;
     });
+    // The run is over until the player chooses. Stop the game so the
+    // enemies do not carry on behind the dialog.
+    _game?.pauseEngine();
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      // Only its buttons close it: see [_runOverDialog].
+      builder: (context) => _runOverDialog(
         backgroundColor: const Color(0xFF1C1510),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
@@ -1762,30 +1821,96 @@ class _GamePageState extends State<GamePage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// Builds the game for the level attempt about to start. [settings] are
+  /// only its starting values: what changes later reaches the running game
+  /// through [_applyLiveSettings].
+  Widget _buildGame(GameSettings settings) {
     final levelIndex = _levelIndex;
     final level = _levels[levelIndex];
+
+    final controllers = <PlayerController>[];
+    if (settings.showVirtualJoystick) {
+      controllers.add(Joystick(directional: JoystickDirectional()));
+    }
+    controllers.add(
+      Keyboard(
+        config: KeyboardConfig(
+          directionalKeys: [
+            KeyboardDirectionalKeys.arrows(),
+            KeyboardDirectionalKeys.wasd(),
+          ],
+        ),
+      ),
+    );
+
+    return BonfireWidget(
+      // Only a new level or a retry may rebuild the game. A setting must
+      // never be part of this key: it would restart the level when the
+      // setting changes.
+      key: ValueKey('${_levelIndex}_$_gameKeyCounter'),
+      map: level.build(
+        onExit: () => _handleLevelExit(levelIndex),
+        onPickup: _handlePickup,
+      ),
+      playerControllers: controllers,
+      player: HeroPlayer(
+        position: level.spawnPosition,
+        character: widget.character,
+        tileSize: level.mapTileSize,
+        sensitivity: settings.joystickSensitivity,
+        onLifeUpdate: (current, max) {
+          if (mounted) {
+            setState(() {
+              _currentLife = current;
+              _maxLife = max;
+            });
+          }
+        },
+        onDeath: _handleDeath,
+        weaponDamageBonus: _inventory.damageBonus,
+      ),
+      backgroundColor: Colors.black,
+      showCollisionArea: false,
+      collisionAreaColor: Colors.blue,
+      lightingColorGame: Colors.black.withValues(alpha: 0.2),
+      colorFilter: GameColorFilter(),
+      components: [
+        for (final spawn in level.enemies)
+          DungeonEnemy(
+            type: spawn.type,
+            bodyCentre: Vector2(
+              spawn.centreX(level.mapTileSize),
+              spawn.centreY(level.mapTileSize),
+            ),
+            tileSize: level.mapTileSize,
+            onDefeated: _handleEnemyDefeated,
+            onPickup: _handlePickup,
+          ),
+      ],
+      cameraConfig: CameraConfig(
+        zoom: _cameraZoomFor(settings),
+        moveOnlyMapArea: true,
+      ),
+      globalForces: GlobalForcesSettings(),
+      onReady: (game) {
+        _game = game;
+        // Settings may have changed while the level loaded.
+        _applyLiveSettings();
+        // A dialog opened while the level loaded.
+        if (_pausingDialogs > 0) game.pauseEngine();
+      },
+      autofocus: true,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final level = _levels[_levelIndex];
 
     return Scaffold(
       body: ValueListenableBuilder<GameSettings>(
         valueListenable: GameSettingsController.instance,
         builder: (context, settings, child) {
-          final controllers = <PlayerController>[];
-          if (settings.showVirtualJoystick) {
-            controllers.add(Joystick(directional: JoystickDirectional()));
-          }
-          controllers.add(
-            Keyboard(
-              config: KeyboardConfig(
-                directionalKeys: [
-                  KeyboardDirectionalKeys.arrows(),
-                  KeyboardDirectionalKeys.wasd(),
-                ],
-              ),
-            ),
-          );
-
           final brightnessAlpha = (1.0 - settings.brightness).clamp(0.0, 0.88);
 
           return Stack(
@@ -1797,52 +1922,8 @@ class _GamePageState extends State<GamePage> {
                     Colors.black.withValues(alpha: brightnessAlpha),
                     BlendMode.darken,
                   ),
-                  child: BonfireWidget(
-                    // Only a new level or a retry may rebuild the game. A
-                    // setting must never be part of this key: it would
-                    // restart the level when the setting changes.
-                    key: ValueKey('${_levelIndex}_$_gameKeyCounter'),
-                    map: level.build(
-                      onExit: () => _handleLevelExit(levelIndex),
-                      onPickup: _handlePickup,
-                    ),
-                    playerControllers: controllers,
-                    player: HeroPlayer(
-                      position: level.spawnPosition,
-                      character: widget.character,
-                      tileSize: level.mapTileSize,
-                      sensitivity: settings.joystickSensitivity,
-                      onLifeUpdate: (current, max) {
-                        if (mounted) {
-                          setState(() {
-                            _currentLife = current;
-                            _maxLife = max;
-                          });
-                        }
-                      },
-                      onDeath: _handleDeath,
-                      weaponDamageBonus: _inventory.damageBonus,
-                    ),
-                    backgroundColor: Colors.black,
-                    showCollisionArea: false,
-                    collisionAreaColor: Colors.blue,
-                    lightingColorGame: Colors.black.withValues(alpha: 0.2),
-                    colorFilter: GameColorFilter(),
-                    components: const [],
-                    cameraConfig: CameraConfig(
-                      zoom: _cameraZoomFor(settings),
-                      moveOnlyMapArea: true,
-                    ),
-                    globalForces: GlobalForcesSettings(),
-                    onReady: (game) {
-                      _game = game;
-                      // Settings may have changed while the level loaded.
-                      _applyLiveSettings();
-                      // A dialog opened while the level loaded.
-                      if (_pausingDialogs > 0) game.pauseEngine();
-                    },
-                    autofocus: true,
-                  ),
+                  // The same widget on every rebuild: see [_gameWidget].
+                  child: _gameWidget ??= _buildGame(settings),
                 ),
               ),
               SafeArea(

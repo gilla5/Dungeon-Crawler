@@ -26,6 +26,18 @@ void main() {
     expect(game.paused, isTrue);
   });
 
+  testWidgets('the system back button does not close VICTORY', (tester) async {
+    final game = await pumpGamePage(tester);
+    await reachExit(tester, game);
+
+    await tester.binding.handlePopRoute();
+    await runFrames(tester, 20);
+
+    expect(find.text('VICTORY'), findsOneWidget);
+    expect(find.text('MAIN MENU'), findsOneWidget);
+    expect(game.paused, isTrue);
+  });
+
   testWidgets('a death reported after the win does not open YOU DIED', (
     tester,
   ) async {
