@@ -41,8 +41,8 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
          life: type.maxLife,
          speed: type.speed,
          animation: SimpleDirectionAnimation(
-           idleRight: _loadSheet(type.idleAsset, frames: 6, stepTime: 0.12),
-           runRight: _loadSheet(type.walkAsset, frames: 8, stepTime: 0.1),
+           idleRight: loadSheet(type.idleAsset, frames: 6, stepTime: 0.12),
+           runRight: loadSheet(type.walkAsset, frames: 8, stepTime: 0.1),
          ),
        ) {
     life.onReceiveDamageListener(_onHit);
@@ -114,7 +114,9 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
     );
   }
 
-  static Future<SpriteAnimation> _loadSheet(
+  /// Loads one of the sheets enemies and bosses are drawn from: a row of
+  /// 100x100 frames, at [path] under `assets/images/`.
+  static Future<SpriteAnimation> loadSheet(
     String path, {
     required int frames,
     required double stepTime,

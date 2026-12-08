@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:bonfire/base/listener_game_widget.dart';
 import 'package:bonfire/bonfire.dart';
 import 'package:bonfire/map/util/map_assets_manager.dart';
+import 'package:dungeon_crawlers/enemies/boss_type.dart';
+import 'package:dungeon_crawlers/enemies/dungeon_boss.dart';
 import 'package:dungeon_crawlers/enemies/dungeon_enemy.dart';
 import 'package:dungeon_crawlers/enemies/enemy_spawns.dart';
 import 'package:dungeon_crawlers/enemies/enemy_type.dart';
@@ -30,6 +32,29 @@ HeroPlayer heroOf(BonfireGame game) => game.player! as HeroPlayer;
 
 /// The enemies each level starts with, by level index.
 const levelEnemySpawns = [nightVaultEnemySpawns, moltenDepthsEnemySpawns];
+
+/// The boss each level has, by level index; null where there is none.
+const levelBosses = <BossType?>[null, forgeWarden];
+
+/// The boss of the level [game] is playing. Only for a level that has one.
+DungeonBoss bossOf(BonfireGame game) => game.query<DungeonBoss>().single;
+
+/// Moves the hero so that the middle of its body is on [point], brings the
+/// camera with it at once, and runs a few frames so that the walls around
+/// the new place are there. The camera would otherwise take its time to
+/// follow, and the map only has walls near what the camera shows.
+Future<void> placeHero(
+  WidgetTester tester,
+  BonfireGame game,
+  Vector2 point,
+) async {
+  final hero = heroOf(game);
+  hero.position += point - hero.rectCollision.center.toVector2();
+  // Where the camera comes to rest when it follows the hero: on the middle
+  // of the sprite. (Near the edge of the map it stops short of that.)
+  game.camera.position = hero.position + hero.size / 2;
+  await pumpFrames(tester, 5);
+}
 
 /// The enemies in [game] that have not been defeated.
 List<DungeonEnemy> enemiesOf(BonfireGame game) {
@@ -69,13 +94,16 @@ Future<DungeonEnemy> addEnemy(
   return enemy;
 }
 
-/// Whether [game] has loaded all of level [levelIndex]: the map, the hero
-/// and every enemy the level starts with.
+/// Whether [game] has loaded all of level [levelIndex]: the map, the hero,
+/// every enemy the level starts with, and its boss if it has one.
 bool levelLoaded(BonfireGame game, int levelIndex) {
   return game.isLoaded &&
       (game.player?.isMounted ?? false) &&
       game.query<LevelExit>().isNotEmpty &&
-      game.query<DungeonEnemy>().length >= levelEnemySpawns[levelIndex].length;
+      game.query<DungeonEnemy>().length >=
+          levelEnemySpawns[levelIndex].length &&
+      (levelBosses[levelIndex] == null ||
+          game.query<DungeonBoss>().isNotEmpty);
 }
 
 /// Runs frames until the page shows a different, loaded game than [after],

@@ -36,6 +36,18 @@ Color windUpTintAt(double progress) {
   return windUpTint.withValues(alpha: strength.clamp(0.0, 1.0));
 }
 
+/// Laid over a boss that is warning of a ground slam.
+const slamTint = Color(0xFFFF9A3C);
+
+/// Laid, faintly, over an enraged boss for as long as the rage lasts.
+const enragedTint = Color(0x4DFF5722);
+
+/// The wash over a boss [progress] (0 to 1) of the way through the warning
+/// of a slam: it deepens steadily, as the ring on the floor fills.
+Color slamTintAt(double progress) {
+  return slamTint.withValues(alpha: (0.2 + 0.45 * progress).clamp(0.0, 1.0));
+}
+
 /// How far out a lunge is, from 0 to 1, when it is [progress] (0 to 1) of
 /// the way through: out to full stretch at the middle and back again.
 double lungeAt(double progress) => sin(pi * progress.clamp(0.0, 1.0));

@@ -47,8 +47,10 @@ const nightVaultEnemySpawns = [
   EnemySpawn(orcBrute, 62, 22),
 ];
 
-/// The Molten Depths. Tile (31, 12), the middle of the forge room, is kept
-/// free for the boss.
+/// The Molten Depths. The forge room at the end of it belongs to the boss,
+/// which stands in the middle, around tile (31, 12), and calls in its own
+/// help: see `forgeWarden`. Nothing else starts in there, so that the hero
+/// meets the boss alone and is not fighting three at once from the door.
 const moltenDepthsEnemySpawns = [
   // The two lava halls.
   EnemySpawn(bloodCrawler, 35, 62),
@@ -60,7 +62,4 @@ const moltenDepthsEnemySpawns = [
   EnemySpawn(orcBrute, 26, 46),
   EnemySpawn(vaultSentry, 14, 46),
   EnemySpawn(orcBrute, 7, 46),
-  // Guards either side of the forge room's entrance.
-  EnemySpawn(orcBrute, 27, 15),
-  EnemySpawn(orcBrute, 36, 15),
 ];

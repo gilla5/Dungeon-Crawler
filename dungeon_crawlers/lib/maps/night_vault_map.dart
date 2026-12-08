@@ -14,6 +14,9 @@ import '../objects/toxic_trap.dart';
 /// A large dungeon map loaded directly from the SpriteFusion JSON asset
 /// (`assets/images/night_vault/map.json`). [onExit] is called when the player
 /// walks onto the level exit, [onPickup] when they walk onto an item.
+/// [isExitLocked] and [onExitLocked] are for a level whose exit is held
+/// shut, as [LevelExit] describes. Nothing holds this one, so the game
+/// leaves them out.
 ///
 /// In the map, `Props` is the solid furniture. Torches and banners are in
 /// `WallDecor`, which has no collider: they hang on the wall face, which the
@@ -21,12 +24,16 @@ import '../objects/toxic_trap.dart';
 WorldMap buildNightVaultMap({
   required VoidCallback onExit,
   required void Function(GameItem item) onPickup,
+  bool Function()? isExitLocked,
+  VoidCallback? onExitLocked,
 }) {
   return WorldMapBySpritefusion(
     WorldMapReader.fromAsset<SpritefusionMap>(nightVaultMapAsset),
     objectsBuilder: nightVaultObjectsBuilder(
       onExit: onExit,
       onPickup: onPickup,
+      isExitLocked: isExitLocked,
+      onExitLocked: onExitLocked,
     ),
   );
 }
@@ -38,11 +45,18 @@ const nightVaultMapAsset = 'night_vault/map.json';
 Map<String, GameComponent Function(Vector2 position)> nightVaultObjectsBuilder({
   required VoidCallback onExit,
   required void Function(GameItem item) onPickup,
+  bool Function()? isExitLocked,
+  VoidCallback? onExitLocked,
 }) {
   return {
     'SpikeTraps': (position) => SpikeTrap(position: position),
     'ToxicTraps': (position) => ToxicTrap(position: position),
-    'Exit': (position) => LevelExit(position: position, onExit: onExit),
+    'Exit': (position) => LevelExit(
+          position: position,
+          onExit: onExit,
+          isLocked: isExitLocked,
+          onLocked: onExitLocked,
+        ),
     'Potions': (position) => ItemPickup(
           position: position,
           item: healthPotion,

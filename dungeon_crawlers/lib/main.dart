@@ -4,9 +4,13 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 
+import 'enemies/boss_status.dart';
+import 'enemies/boss_type.dart';
+import 'enemies/dungeon_boss.dart';
 import 'enemies/dungeon_enemy.dart';
 import 'enemies/enemy_spawns.dart';
 import 'enemies/enemy_type.dart';
+import 'hud/boss_health_bar.dart';
 import 'hud/controls_hint.dart';
 import 'hud/fps_counter.dart';
 import 'hud/touch_action_buttons.dart';
@@ -1391,7 +1395,8 @@ class _MapCard extends StatelessWidget {
 
 /// The playable levels, in order. Each entry pairs a display name with the
 /// function that builds that level's [WorldMap], player spawn position, tile size,
-/// and the enemies that stand in it when it starts.
+/// the enemies that stand in it when it starts, and the boss that holds its
+/// exit shut, if it has one.
 final _levels =
     <
       ({
@@ -1399,11 +1404,14 @@ final _levels =
         WorldMap Function({
           required VoidCallback onExit,
           required void Function(GameItem item) onPickup,
+          bool Function()? isExitLocked,
+          VoidCallback? onExitLocked,
         })
         build,
         Vector2 spawnPosition,
         double mapTileSize,
         List<EnemySpawn> enemies,
+        BossType? boss,
       })
     >[
       (
@@ -1415,6 +1423,7 @@ final _levels =
         ), // Starting point in top-left room near upper bookcases
         mapTileSize: 24,
         enemies: nightVaultEnemySpawns,
+        boss: null,
       ),
       (
         name: 'The Molten Depths',
@@ -1425,6 +1434,7 @@ final _levels =
         ), // Cooled Landing, the safe room at the south end
         mapTileSize: 24,
         enemies: moltenDepthsEnemySpawns,
+        boss: forgeWarden,
       ),
     ];
 
@@ -1467,6 +1477,16 @@ class _GamePageState extends State<GamePage> {
   String? _pickupMessage;
   async.Timer? _pickupMessageTimer;
 
+  /// How the fight with the level's boss stands, for the bar on the HUD:
+  /// null until the boss notices the hero, and again once it is dead. It
+  /// is a notifier of its own so that a blow on the boss redraws the bar
+  /// and not the page.
+  final ValueNotifier<BossStatus?> _bossStatus = ValueNotifier(null);
+
+  /// Whether this level attempt's boss is dead. The exit of a level with a
+  /// boss stays locked until it is.
+  bool _bossDefeated = false;
+
   HeroPlayer? get _hero {
     final player = _game?.player;
     return player is HeroPlayer ? player : null;
@@ -1494,6 +1514,7 @@ class _GamePageState extends State<GamePage> {
     GameSettingsController.instance.removeListener(_applyLiveSettings);
     _pickupMessageTimer?.cancel();
     _inventory.dispose();
+    _bossStatus.dispose();
     super.dispose();
   }
 
@@ -1548,6 +1569,30 @@ class _GamePageState extends State<GamePage> {
   void _handleEnemyDefeated(EnemyType type) {
     if (!mounted) return;
     _showMessage('${type.name} defeated');
+  }
+
+  /// Called by the boss when its fight starts and whenever its life or
+  /// mood changes.
+  void _handleBossStatus(BossStatus status) {
+    final before = _bossStatus.value;
+    _bossStatus.value = status;
+    if (status.enraged && !(before?.enraged ?? false)) {
+      _showMessage('${status.name} is enraged');
+    }
+  }
+
+  /// Called by the boss as it dies. This is what unlocks the exit.
+  void _handleBossDefeated(BossType type) {
+    _bossDefeated = true;
+    _bossStatus.value = null;
+    _showMessage('${type.name} defeated. The exit is open.');
+  }
+
+  /// The level attempt is over: its boss, alive or dead, goes with it. The
+  /// next attempt starts with the bar hidden and the exit locked again.
+  void _forgetBoss() {
+    _bossDefeated = false;
+    _bossStatus.value = null;
   }
 
   /// Shows [message] under the health bar for two seconds.
@@ -1617,6 +1662,7 @@ class _GamePageState extends State<GamePage> {
         _gameKeyCounter++;
         _game = null;
         _gameWidget = null;
+        _forgetBoss();
       });
       return;
     }
@@ -1697,6 +1743,7 @@ class _GamePageState extends State<GamePage> {
       _gameKeyCounter++;
       _game = null;
       _gameWidget = null;
+      _forgetBoss();
     });
   }
 
@@ -1827,6 +1874,12 @@ class _GamePageState extends State<GamePage> {
   Widget _buildGame(GameSettings settings) {
     final levelIndex = _levelIndex;
     final level = _levels[levelIndex];
+    final boss = level.boss;
+    // What the boss and the exit of this attempt report is for this attempt
+    // only. A game that has been replaced must not reach the HUD of the
+    // one that replaced it.
+    final attempt = _gameKeyCounter;
+    bool isCurrent() => mounted && attempt == _gameKeyCounter;
 
     final controllers = <PlayerController>[];
     if (settings.showVirtualJoystick) {
@@ -1851,6 +1904,14 @@ class _GamePageState extends State<GamePage> {
       map: level.build(
         onExit: () => _handleLevelExit(levelIndex),
         onPickup: _handlePickup,
+        // With a boss on the level, the exit is locked while it lives.
+        isExitLocked: boss == null ? null : () => !_bossDefeated,
+        onExitLocked: boss == null
+            ? null
+            : () {
+                if (!isCurrent()) return;
+                _showMessage('The exit is sealed. Defeat the ${boss.name}.');
+              },
       ),
       playerControllers: controllers,
       player: HeroPlayer(
@@ -1884,6 +1945,19 @@ class _GamePageState extends State<GamePage> {
             ),
             tileSize: level.mapTileSize,
             onDefeated: _handleEnemyDefeated,
+            onPickup: _handlePickup,
+          ),
+        if (boss != null)
+          DungeonBoss(
+            type: boss,
+            tileSize: level.mapTileSize,
+            onStatus: (status) {
+              if (isCurrent()) _handleBossStatus(status);
+            },
+            onDefeated: (type) {
+              if (isCurrent()) _handleBossDefeated(type);
+            },
+            onMinionDefeated: _handleEnemyDefeated,
             onPickup: _handlePickup,
           ),
       ],
@@ -2084,6 +2158,8 @@ class _GamePageState extends State<GamePage> {
                   ),
                 ),
               ),
+              // Shows itself only while a boss is being fought.
+              BossHealthBar(status: _bossStatus),
               if (settings.showVirtualJoystick)
                 // The touch controls come and go together. These are widgets
                 // of the page, so showing them does not rebuild the game.

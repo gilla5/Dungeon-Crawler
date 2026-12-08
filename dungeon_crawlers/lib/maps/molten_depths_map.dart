@@ -17,18 +17,26 @@ import '../objects/vent_hazard.dart';
 /// called when the player walks onto the level exit in the forge room,
 /// [onPickup] when they walk onto an item.
 ///
+/// The exit is guarded: while [isExitLocked] says so, walking onto it does
+/// not leave the level and calls [onExitLocked] instead, as [LevelExit]
+/// describes. Left out, the exit is open.
+///
 /// In the map, `Props` is the solid furniture. Torches and banners are in
 /// `WallDecor`, which has no collider: they hang on the wall face, which the
 /// player can walk onto, so they must not block either.
 WorldMap buildMoltenDepthsMap({
   required VoidCallback onExit,
   required void Function(GameItem item) onPickup,
+  bool Function()? isExitLocked,
+  VoidCallback? onExitLocked,
 }) {
   return WorldMapBySpritefusion(
     WorldMapReader.fromAsset<SpritefusionMap>(moltenDepthsMapAsset),
     objectsBuilder: moltenDepthsObjectsBuilder(
       onExit: onExit,
       onPickup: onPickup,
+      isExitLocked: isExitLocked,
+      onExitLocked: onExitLocked,
     ),
   );
 }
@@ -41,10 +49,17 @@ Map<String, GameComponent Function(Vector2 position)>
     moltenDepthsObjectsBuilder({
   required VoidCallback onExit,
   required void Function(GameItem item) onPickup,
+  bool Function()? isExitLocked,
+  VoidCallback? onExitLocked,
 }) {
   return {
     'Vents': (position) => VentHazard(position: position),
-    'Exit': (position) => LevelExit(position: position, onExit: onExit),
+    'Exit': (position) => LevelExit(
+          position: position,
+          onExit: onExit,
+          isLocked: isExitLocked,
+          onLocked: onExitLocked,
+        ),
     'Potions': (position) => ItemPickup(
           position: position,
           item: healthPotion,
