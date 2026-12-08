@@ -22,6 +22,14 @@ BonfireGame currentGame(WidgetTester tester) {
 
 HeroPlayer heroOf(BonfireGame game) => game.player! as HeroPlayer;
 
+/// The on-screen action button a screen reader calls [label]: 'Attack' or
+/// 'Defend'. The buttons show an icon and no text, so that is their only name.
+Finder touchButton(String label) {
+  return find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.label == label,
+  );
+}
+
 /// Runs the game for [frames] frames. Image decoding needs real time, which
 /// the test clock does not provide, so each frame also waits a moment for real.
 Future<void> runFrames(WidgetTester tester, [int frames = 5]) async {

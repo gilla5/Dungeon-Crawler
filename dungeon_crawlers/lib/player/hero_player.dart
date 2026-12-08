@@ -171,6 +171,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
       } else if (event.id == 2 ||
           event.id == LogicalKeyboardKey.shift ||
           event.id == LogicalKeyboardKey.shiftLeft ||
+          event.id == LogicalKeyboardKey.shiftRight ||
           event.id == LogicalKeyboardKey.keyF ||
           event.id == LogicalKeyboardKey.keyF.keyId) {
         execDefend();
@@ -202,8 +203,13 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         return;
       }
 
+      // useCompFlip, here and wherever an animation is played once: the
+      // sheets are drawn facing right, and without it Bonfire draws them
+      // unmirrored, so a hero facing left turns round to swing while the
+      // blow lands behind it.
       animation?.playOnce(
         anim,
+        useCompFlip: true,
         onFinish: () {
           _isAttacking = false;
         },
@@ -240,6 +246,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
 
       animation?.playOnce(
         anim,
+        useCompFlip: true,
         onFinish: () {
           _isDefending = false;
         },
@@ -272,6 +279,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
 
       animation?.playOnce(
         anim,
+        useCompFlip: true,
         onFinish: () {
           _isJumping = false;
         },
@@ -295,7 +303,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
       );
       // Must not replace the death animation of a hit that killed.
       if (_isDead) return;
-      animation?.playOnce(anim);
+      animation?.playOnce(anim, useCompFlip: true);
     }
   }
 
@@ -319,6 +327,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
 
       animation?.playOnce(
         anim,
+        useCompFlip: true,
         onFinish: () {
           onDeath?.call();
         },

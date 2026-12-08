@@ -1,6 +1,7 @@
 import 'package:bonfire/bonfire.dart';
 import 'package:dungeon_crawlers/player/hero_player.dart';
 import 'package:dungeon_crawlers/player/playable_character.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -52,6 +53,26 @@ void main() {
     expect(victim.life.value, 0);
     expect(victim.isDead, isTrue);
     expect(reported.last, 0);
+  });
+
+  testWidgets('either Shift key defends', (tester) async {
+    for (final key in [
+      LogicalKeyboardKey.shiftLeft,
+      LogicalKeyboardKey.shiftRight,
+    ]) {
+      final player = HeroPlayer(
+        position: Vector2.zero(),
+        character: defaultPlayableCharacter,
+      );
+      // What Bonfire's keyboard controller sends for a key that is no arrow.
+      player.onJoystickAction(
+        JoystickActionEvent(id: key, event: ActionEvent.DOWN),
+      );
+
+      player.life.handleAttack(AttackOriginEnum.WORLD, 10, 'vent');
+
+      expect(player.life.value, 95, reason: '${key.debugName} did not defend');
+    }
   });
 
   testWidgets('an undefended hit is taken in full', (tester) async {

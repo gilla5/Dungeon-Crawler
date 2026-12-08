@@ -4,7 +4,9 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 
+import 'hud/controls_hint.dart';
 import 'hud/fps_counter.dart';
+import 'hud/touch_action_buttons.dart';
 import 'inventory/inventory.dart';
 import 'inventory/inventory_panel.dart';
 import 'maps/molten_depths_map.dart';
@@ -1038,11 +1040,11 @@ class _SettingsDialogState extends State<SettingsDialog>
           contentPadding: EdgeInsets.zero,
           secondary: const Icon(Icons.touch_app_outlined, color: Color(0xFFE7D2A4)),
           title: const Text(
-            'ON-SCREEN JOYSTICK',
+            'ON-SCREEN CONTROLS',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
           ),
           subtitle: const Text(
-            'Show virtual touch movement controls on screen',
+            'Show the joystick and the attack and defend buttons',
             style: TextStyle(color: Colors.white70, fontSize: 11),
           ),
           activeThumbColor: const Color(0xFFE7D2A4),
@@ -1452,6 +1454,15 @@ class _GamePageState extends State<GamePage> {
   HeroPlayer? get _hero {
     final player = _game?.player;
     return player is HeroPlayer ? player : null;
+  }
+
+  /// The hero an on-screen button may command right now: none while the
+  /// level is loading or once the run is over. Nor while the game is paused,
+  /// because pausing the engine does not stop a touch from reaching a button.
+  HeroPlayer? get _heroTakingOrders {
+    final game = _game;
+    if (game == null || game.paused || _isDead || _hasWon) return null;
+    return _hero;
   }
 
   @override
@@ -1973,16 +1984,16 @@ class _GamePageState extends State<GamePage> {
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: const Color(0xFFE7D2A4).withValues(alpha: 0.6)),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFE7D2A4), size: 16),
-                              SizedBox(width: 8),
+                              const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFE7D2A4), size: 16),
+                              const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  'WASD/Arrows to move • Space to Attack • ⚙ for Settings',
+                                  controlsHint(touchControls: settings.showVirtualJoystick),
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                                  style: const TextStyle(color: Colors.white70, fontSize: 11),
                                 ),
                               ),
                             ],
@@ -1992,6 +2003,13 @@ class _GamePageState extends State<GamePage> {
                   ),
                 ),
               ),
+              if (settings.showVirtualJoystick)
+                // The touch controls come and go together. These are widgets
+                // of the page, so showing them does not rebuild the game.
+                TouchActionButtons(
+                  onAttack: () => _heroTakingOrders?.execAttack(),
+                  onDefend: () => _heroTakingOrders?.execDefend(),
+                ),
               if (settings.showFps)
                 // Top right, level with the health bar and below the buttons.
                 const SafeArea(
