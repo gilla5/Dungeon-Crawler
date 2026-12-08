@@ -1440,7 +1440,11 @@ class _GamePageState extends State<GamePage> {
   /// What the player carries this run. It survives level changes; TRY AGAIN
   /// puts it back to [_levelStartInventory], because pickups respawn.
   final Inventory _inventory = Inventory();
-  late InventorySnapshot _levelStartInventory = _inventory.snapshot();
+
+  /// The inventory as the current level began. Taken in [initState] and at
+  /// each level exit. It must not be taken lazily: the first read is the
+  /// first TRY AGAIN, by which time the level's pickups are already in it.
+  late InventorySnapshot _levelStartInventory;
   BonfireGameInterface? _game;
   String? _pickupMessage;
   async.Timer? _pickupMessageTimer;
@@ -1453,6 +1457,7 @@ class _GamePageState extends State<GamePage> {
   @override
   void initState() {
     super.initState();
+    _levelStartInventory = _inventory.snapshot();
     _inventory.addListener(_onInventoryChanged);
     GameSettingsController.instance.addListener(_applyLiveSettings);
   }
