@@ -11,8 +11,8 @@ Until then this is a working log.
 | 1 | Baseline | Done |
 | 2 | Touch controls | Done |
 | 3 | Enemies | Done |
-| 4 | Boss | In progress |
-| 5 | Progression | Not started |
+| 4 | Boss | Done |
+| 5 | Progression | In progress |
 | 6 | Saving | Not started |
 | 7 | Pause menu and audio | Not started |
 | 8 | README | Not started |
@@ -232,6 +232,101 @@ Not verifiable here: whether the telegraph is readable at phone zoom, whether
 the numbers are fun, frame rate with 14 enemies, enemies stuck on corners.
 The balance estimates in the implementer's report are arithmetic, not play.
 
+## Step 4: boss (done)
+
+What was built:
+
+- **The Forge Warden**, in the Molten Depths forge room in front of the exit.
+  It uses the demon sheet at 2.6 times enemy size. Numbers are in
+  `lib/enemies/boss_type.dart`: 480 life, speed 62 (84 enraged), strike 20,
+  slam 25, 150 XP for step 5.
+- `lib/enemies/boss_brain.dart`: a plain-Dart, deterministic state machine
+  (idle, chase, wind-up, strike, slam warning, recover, dead).
+  `lib/enemies/dungeon_boss.dart` is the Bonfire body.
+- Two attacks. A **strike** with a 0.7 s wind-up, like the enemies' but
+  harder. A **ground slam**: the boss stops, a ring grows on the floor for
+  1.0 s, then everything inside a 72 px radius takes 25 and the camera
+  shakes. Walking out of the ring avoids it; DEFEND halves it. The first slam
+  comes 3 s into the fight, then every 6 s.
+- **Phase two at half life**, once: the boss turns orange, moves and recovers
+  faster, slams every 3.5 s, and two Blood Crawlers appear by the room's
+  entrance. The HUD bar shows ENRAGED.
+- **HUD boss bar** (`lib/hud/boss_health_bar.dart`): name and bar, top right
+  on a wide screen, top centre under the health panel on a narrow one. It
+  appears when the boss notices the hero or is hit and goes when the boss
+  dies, on TRY AGAIN and on leaving the level. It listens to its own notifier,
+  so a hit on the boss does not rebuild the page.
+- **Locked exit** (`lib/objects/level_exit.dart`): while the boss lives the
+  Molten Depths exit is drawn barred and red, does not end the level, and
+  says "The exit is sealed. Defeat the Forge Warden." at most once every 3 s.
+  When the boss dies the exit flashes and opens, a message says so, and the
+  boss leaves a health potion.
+- The boss never leaves the forge room and does not follow into the corridor.
+- TRY AGAIN brings back a full-life boss, a locked exit and a hidden bar.
+
+Decisions made on the way:
+
+- **The two Orc Brute guards in the forge room were removed** from
+  `enemy_spawns.dart`. With them the hero met the boss and two brutes at the
+  door. Their two tiles are now where the phase-two Blood Crawlers appear, so
+  the room gets harder as the fight goes on. The Molten Depths has 8 ordinary
+  enemies now, not 10. No test needed changing for this.
+- **The boss is its own class, not a `DungeonEnemy`.** Existing tests and the
+  page count the level's enemies by that type, and the boss must not be one
+  of them.
+- **Its body is smaller than its picture.** It collides as 28x24 px so it can
+  pass between the room's pillars, but the hero's blows land on a 44x40 px
+  box that matches what is drawn.
+- **It walks round pillars and braziers** (`lib/enemies/detour.dart`, plain
+  Dart, tested). Without this a hero behind a pillar could hit the boss
+  for ever: it walked straight at the hero and stopped against the stone, out
+  of its own reach. Enemies from step 3 still have no such logic.
+- **It holds back from the door while the hero is outside the room.** Found
+  by all three reviewers: a boss standing at its doorway could be killed from
+  the corridor without ever striking back, and it blocked the only way in.
+  It now stays four tiles up the room until the hero comes in. A test swings
+  eight real blows from the doorway and checks the boss's life is untouched.
+- **It wakes when the hero is within reach of it, even if it is off screen.**
+  Zoomed in on a wide phone the hero could hit a boss just past the top of
+  the screen that did not count as awake.
+- **A camera shake of its own** (`lib/effects/camera_shake.dart`), not
+  Bonfire's: Bonfire's puts the camera back where the shake began, which
+  jumps the view when the hero is moving.
+- **The lock is on walking onto the exit, not on the exit callback.** An
+  existing test calls `LevelExit.onExit()` directly and expects VICTORY; it
+  still does, unchanged.
+
+Balance is arithmetic, not play. 480 life is 20 blows for the Dark Knight,
+24 for the weakest hero, 14 with the Ember Blade. A hero who stands still
+and swings without a weapon loses (about 105 damage taken in the 8.8 s it
+takes). With the Ember Blade the same hero wins with about 65 life lost. A
+reviewer called that too easy; the skeptic rejected it as inside the numbers
+you suggested, and I left it. It is the first thing to check by playing.
+
+Review: 8 findings raised, 7 confirmed and fixed, 1 rejected.
+
+My gate after the fixes:
+
+| Command | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 327 passed |
+| `flutter build apk --debug` | Built `app-debug.apk` |
+
+Not verifiable here: whether the fight is fair or fun, whether the warning
+ring and tints read at phone size, whether the sidestep round a pillar looks
+natural, the bar's position against a notch, frame rate during a slam. In
+the tests the boss is killed by two real blows and the rest of its life is
+removed directly; no test plays out a whole fight.
+
+Left as it was: ordinary enemies still only wake while on screen, so the
+zoomed-in gap fixed for the boss still exists for them.
+
 ## Open problems
 
-None yet.
+- **The run stopped for several hours.** The first boss attempt hit the
+  account's 5-hour usage limit about 20 minutes in, before its implementer
+  had reported. Work resumed on 2026-12-08 when you sent "start again". The
+  partial boss code left in the working tree analysed clean and passed 264
+  tests, so the boss step was restarted on top of it with instructions to
+  read it critically and finish it, not from scratch.
