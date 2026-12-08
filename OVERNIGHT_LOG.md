@@ -10,8 +10,8 @@ Until then this is a working log.
 | --- | --- | --- |
 | 1 | Baseline | Done |
 | 2 | Touch controls | Done |
-| 3 | Enemies | In progress |
-| 4 | Boss | Not started |
+| 3 | Enemies | Done |
+| 4 | Boss | In progress |
 | 5 | Progression | Not started |
 | 6 | Saving | Not started |
 | 7 | Pause menu and audio | Not started |
@@ -159,6 +159,78 @@ My gate after the fixes:
 Not verifiable here: two-thumb use on a real touchscreen, whether the button
 size and placement feel right, how they sit against a notch. Below 360 px
 wide the DEFEND button overlaps the outer edge of the joystick's touch area.
+
+## Step 3: enemies (done)
+
+What was built:
+
+- Three enemy types in `lib/enemies/enemy_type.dart`:
+
+  | Type | Sheet | Life | Damage | Speed | Wind-up | Potion drop | XP |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Blood Crawler | blood_monster | 40 | 6 | 80 | 0.35 s | 25% | 10 |
+  | Vault Sentry | soldier | 60 | 10 | 65 | 0.5 s | 25% | 18 |
+  | Orc Brute | orc | 110 | 18 | 50 | 0.8 s | 40% | 35 |
+
+  The demon sheet is kept for the boss.
+- `lib/enemies/enemy_brain.dart`: a plain-Dart state machine (idle, chase,
+  wind-up, strike, recover, dead). `lib/enemies/dungeon_enemy.dart` is the
+  Bonfire body that feeds it distance and time.
+- An enemy notices the hero within 5 to 6 tiles while on screen, chases in a
+  straight line and slides along walls. Its attack is telegraphed: a red wash
+  and a lean back, then a lunge and a slash arc. The strike only lands if the
+  hero is still in reach, so stepping away dodges and DEFEND halves it.
+- The hero's attack damages enemies in front of it. A hit shows a white flash
+  and a damage number, and shoves light enemies back a little (the brute does
+  not move). Every enemy carries a small red life bar, which also tells a
+  Vault Sentry apart from a Soldier hero.
+- A dead enemy fades, stops blocking, and may leave a health potion
+  (`lib/enemies/potion_drop.dart`, tested with a loaded `Random`).
+- 14 enemies in The Night Vault and 10 in The Molten Depths, placed by tile in
+  `lib/enemies/enemy_spawns.dart`, weak near the start and brutes near the
+  exit. A test reads each `map.json` and checks every spawn is on open floor.
+- Hero combat rules moved to `lib/player/hero_combat.dart`: a 0.45 s attack
+  cooldown for every hero (four of the five had none), and a 0.6 s block that
+  no longer ends when the hero moves. The four heroes without attack sheets
+  now show a slash arc when they attack; every hero is tinted blue while
+  blocking.
+- The game widget is built once per level attempt instead of on every HUD
+  refresh. The engine pauses under YOU DIED. Android back no longer dismisses
+  YOU DIED or VICTORY (found in review: it left a frozen game with no way to
+  retry).
+
+Decisions made on the way:
+
+- **A 0.4 s gap after a block before the next one.** Added by the implementer,
+  not in your brief. Without it, mashing DEFEND is a permanent 50% damage
+  cut. It is one constant, `defendRecovery` in `hero_combat.dart`.
+- **Enemy strikes do not use Bonfire's melee hitbox.** The enemy calls the
+  hero's life API directly when the wind-up ends and the hero is in reach.
+  The lunge is drawn only, so it cannot push the hero or carry the enemy into
+  a wall.
+- **A hit does not cancel a wind-up.** Otherwise mashing ATTACK would cancel
+  every enemy strike.
+- **No line of sight and no pathfinding.** Noticing is distance plus being on
+  screen. An enemy can notice the hero through a wall and then press against
+  it, and can get stuck behind a corner.
+
+Known weakness: the hero (108 px/s) is faster than every enemy, so a player
+can run past them. The Night Vault exit is not locked. Step 4 locks the Molten
+Depths exit behind the boss and step 5 makes skipped fights cost levels.
+
+Review: 9 findings raised, 8 confirmed and fixed, 1 rejected.
+
+My gate after the fixes:
+
+| Command | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 205 passed |
+| `flutter build apk --debug` | Built `app-debug.apk` |
+
+Not verifiable here: whether the telegraph is readable at phone zoom, whether
+the numbers are fun, frame rate with 14 enemies, enemies stuck on corners.
+The balance estimates in the implementer's report are arithmetic, not play.
 
 ## Open problems
 
