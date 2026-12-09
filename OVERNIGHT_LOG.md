@@ -13,8 +13,8 @@ Until then this is a working log.
 | 3 | Enemies | Done |
 | 4 | Boss | Done |
 | 5 | Progression | Done |
-| 6 | Saving | In progress |
-| 7 | Pause menu and audio | Not started |
+| 6 | Saving | Done |
+| 7 | Pause menu and audio | In progress |
 | 8 | README | Not started |
 
 ## Decisions
@@ -395,6 +395,102 @@ noticed without a number, and whether the health panel clears the FPS
 counter at 360 px wide in the real font. The layout test at that width only
 proves this step added no width to the panel.
 
+## Step 6: saving (done)
+
+What was built:
+
+- **Dependency:** `shared_preferences: ^2.5.6`. `flutter pub get` rewrote
+  three tracked generated plugin files (`windows/` and `linux/`
+  `generated_plugins.cmake`, `macos/.../GeneratedPluginRegistrant.swift`);
+  they are committed with this step. Nothing under `android/` changed. The
+  Android build compiles the plugin's native part without the fallback pin
+  I had ready.
+- **Settings are saved** when you press SAVE & CLOSE in the settings dialog
+  (including after RESET) and loaded in `main()` before the first frame,
+  with a 2 s limit so a slow store cannot hold up the start.
+- **The run is saved** as it stood when the current dungeon began: hero,
+  dungeon, potions, weapons, equipped weapon, level and XP. It is written
+  when a dungeon starts from the menus and when the run reaches the next
+  dungeon, and deleted on VICTORY. Dying, TRY AGAIN and quitting to the menu
+  leave it alone.
+- **CONTINUE on the start screen**, above PLAY, with a line saying what it
+  continues, for example "Dark Knight · The Molten Depths · LV 3". Its space is
+  always reserved, so PLAY does not move when the save has been read. It
+  shows only for a save the game can run.
+- **"Start a new run?"** is asked when ENTER THE DUNGEON is pressed and a
+  saved run exists. The old save is replaced only when the new run starts.
+- The format is plain Dart in `lib/save/` (`run_save.dart`,
+  `settings_save.dart`): one JSON string per key, each with a version
+  number, heroes and items by stable id. Only `prefs_save_store.dart`
+  imports the plugin.
+
+Decisions made on the way:
+
+- **What a broken save does.** Not JSON, a different version, an unknown
+  hero or a dungeon that does not exist: no CONTINUE. Anything else is
+  repaired: potions clamped to 0..99, level to 1..8, XP to less than the
+  next level costs (loading can never grant a level), unknown weapons
+  dropped. Settings outside their slider ranges are clamped; an unknown
+  field takes its default.
+- **One extra dev dependency, for tests only:**
+  `shared_preferences_platform_interface`. It is already installed as part
+  of `shared_preferences`; naming it lets the tests of the one file that
+  talks to the plugin use the plugin's own in-memory fake. Your brief asks
+  for a logged reason for any dependency beyond the two allowed, and this
+  is it. Delete the line and `test/save_store_test.dart` and
+  `test/main_startup_test.dart` stop compiling; nothing else depends on it.
+- **`GameSettings` moved to `lib/settings/game_settings_model.dart`** so the
+  save format does not import Flutter. `game_settings.dart` re-exports it;
+  no existing import changed.
+- **The start screen and the hero selection screen got landscape layouts.**
+  Four buttons did not fit the start screen at 640x360. On the hero
+  selection screen ENTER THE DUNGEON was already partly cut off at 640x360
+  before this work (a 32 px overflow); review flagged it because the new
+  "Start a new run?" question sits behind that button, and it was fixed.
+  Portrait and tablet layouts are pixel-identical to before (pinned by
+  tests). This is more change to `main.dart` than the feature strictly
+  needed; I kept it because the alternative was shipping a Continue flow
+  that could not be reached in landscape.
+- **The "Leave dungeon?" text changed** from "Your current progress in this
+  run will be lost" to "The run is saved as you entered this dungeon. What
+  you have done in it since will be lost." The old text was no longer true.
+- **Writes are sent one at a time, in order,** so an older dungeon's save
+  cannot land on top of a newer one. A read that fails is asked again, not
+  remembered as "no save" (found in review: one failed read would have
+  hidden CONTINUE and let a new run overwrite the save unasked).
+
+Known gaps, not fixed:
+
+- If reading the saved run fails for the whole session, CONTINUE stays
+  hidden and a new run replaces the stored one without asking.
+- If the settings read at start throws (not merely slow), the game starts on
+  defaults and the next SAVE & CLOSE overwrites the stored settings.
+- A write given up on after 5 s could still land later, on top of a newer
+  one.
+- The sliders in the settings dialog only take effect on SAVE & CLOSE. That
+  is how the dialog already worked.
+
+Review: 7 findings raised, all confirmed and fixed (three were the same
+defect). No existing test file was edited; the shared test harness was only
+added to.
+
+My gate after the fixes:
+
+| Command | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 645 passed |
+| `flutter build apk --debug` | Built `app-debug.apk` |
+
+Not verifiable here, and the part of this step I trust least until you try
+it: **that a save really survives closing and reopening the app on
+Android.** Every test runs against an in-memory store or the plugin's
+in-memory fake; nothing here has written to a real device. Also unchecked:
+a `--release` build (the Android side of this plugin had a release-only
+startup bug fixed in an earlier version than the one installed), how long
+the settings read takes on a cold start, and how the new landscape layouts
+look in the real font.
+
 ## Open problems
 
 - **The run stopped for several hours.** The first boss attempt hit the
@@ -407,3 +503,6 @@ proves this step added no width to the panel.
   The implementation had finished; one of three reviewers and three checks
   of findings had not. I resumed the same run, which reused the finished
   work and ran only the missing parts.
+- **Step 6 was interrupted too**, by the session ending while its implementer
+  was working. The save system it left in the working tree was finished by
+  a second run told to check it file by file; that run kept it as sound.
