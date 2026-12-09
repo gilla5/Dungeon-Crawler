@@ -16,6 +16,10 @@ const hurtTint = Color(0xCCFFFFFF);
 /// Laid over a hero whose guard is up.
 const guardTint = Color(0x8064B5F6);
 
+/// The gold of a hero that has just gained a level: washed over it, fading,
+/// and drawn as a ring spreading from its feet.
+const levelUpTint = Color(0xFFFFD66E);
+
 /// How long the flash of a blow landing lasts, in seconds.
 const double hurtFlashTime = 0.12;
 

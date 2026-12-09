@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../progression/hero_progress.dart';
 import 'inventory.dart';
 
-/// Inventory and equipment dialog: one weapon slot and the carried items.
+/// Inventory and equipment dialog: one weapon slot and the carried items,
+/// and the hero's level over them when [progress] is given.
 ///
 /// Life and damage are read through callbacks each time the panel rebuilds,
 /// so the numbers follow the live player after a potion or an equip.
@@ -13,6 +15,7 @@ class InventoryPanel extends StatelessWidget {
     required this.maxLife,
     required this.attackDamage,
     required this.onUsePotion,
+    this.progress,
     super.key,
   });
 
@@ -21,6 +24,10 @@ class InventoryPanel extends StatelessWidget {
   final double Function() maxLife;
   final double? Function() attackDamage;
   final VoidCallback onUsePotion;
+
+  /// The hero's level and experience, read each time the panel rebuilds as
+  /// the callbacks are. Null for a panel that is not to show them.
+  final HeroProgress? progress;
 
   static const _gold = Color(0xFFE7D2A4);
 
@@ -46,7 +53,7 @@ class InventoryPanel extends StatelessWidget {
         width: 340,
         child: SingleChildScrollView(
           child: ListenableBuilder(
-            listenable: inventory,
+            listenable: Listenable.merge([inventory, progress]),
             builder: (context, _) => _buildContent(),
           ),
         ),
@@ -65,11 +72,34 @@ class InventoryPanel extends StatelessWidget {
     final max = maxLife();
     final damage = attackDamage();
     final equipped = inventory.equippedWeapon;
+    final progress = this.progress;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (progress != null) ...[
+          _heading('HERO'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(
+              'Level ${progress.level}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          // Never as 'n/m' alone: that is how life is written.
+          Text(
+            progress.isMaxLevel
+                ? 'XP: MAX'
+                : 'XP: ${progress.xp} of ${progress.xpForNextLevel} '
+                      'to level ${progress.level + 1}',
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+        ],
         _heading('WEAPON'),
         if (equipped == null)
           const Padding(

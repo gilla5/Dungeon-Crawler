@@ -21,12 +21,13 @@ class HeroCombat {
   static const double defendedShare = 0.5;
 
   /// Damage of one blow: 5 for each point of the character's attack stat,
-  /// plus what the equipped weapon adds.
+  /// plus what the equipped weapon adds and what the hero's level adds.
   static double attackDamage({
     required int attackStat,
     double weaponBonus = 0,
+    double levelBonus = 0,
   }) {
-    return attackStat * 5.0 + weaponBonus;
+    return attackStat * 5.0 + weaponBonus + levelBonus;
   }
 
   double _attackWait = 0;

@@ -8,11 +8,13 @@ import 'package:dungeon_crawlers/enemies/dungeon_boss.dart';
 import 'package:dungeon_crawlers/enemies/dungeon_enemy.dart';
 import 'package:dungeon_crawlers/enemies/enemy_spawns.dart';
 import 'package:dungeon_crawlers/enemies/enemy_type.dart';
+import 'package:dungeon_crawlers/hud/xp_bar.dart';
 import 'package:dungeon_crawlers/inventory/inventory.dart';
 import 'package:dungeon_crawlers/main.dart';
 import 'package:dungeon_crawlers/objects/level_exit.dart';
 import 'package:dungeon_crawlers/player/hero_player.dart';
 import 'package:dungeon_crawlers/player/playable_character.dart';
+import 'package:dungeon_crawlers/progression/hero_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +31,23 @@ BonfireGame currentGame(WidgetTester tester) {
 }
 
 HeroPlayer heroOf(BonfireGame game) => game.player! as HeroPlayer;
+
+/// The level and experience of the run the [GamePage] under test is
+/// playing: what its HUD is showing, not a copy.
+HeroProgress progressOf(WidgetTester tester) {
+  return tester.widget<XpBar>(find.byType(XpBar)).progress;
+}
+
+/// How full the HUD draws the experience bar, from 0 to 1.
+double xpBarFill(WidgetTester tester) {
+  final bar = tester.widget<LinearProgressIndicator>(
+    find.descendant(
+      of: find.byType(XpBar),
+      matching: find.byType(LinearProgressIndicator),
+    ),
+  );
+  return bar.value!;
+}
 
 /// The enemies each level starts with, by level index.
 const levelEnemySpawns = [nightVaultEnemySpawns, moltenDepthsEnemySpawns];
@@ -158,12 +177,14 @@ Future<void> pumpFrames(WidgetTester tester, [int frames = 1]) async {
 /// enemies and the page's own reference to the game are all in place.
 ///
 /// [whileLoading] runs after the page's first frame, before the level has
-/// loaded.
+/// loaded. [startingProgress] is the level and experience the run starts
+/// with: those of a new run, unless given.
 Future<BonfireGame> pumpGamePage(
   WidgetTester tester, {
   int levelIndex = lastLevelIndex,
   PlayableCharacter character = defaultPlayableCharacter,
   Future<void> Function()? whileLoading,
+  ProgressSnapshot startingProgress = const ProgressSnapshot(),
 }) async {
   // Image and sprite caches are static. A load left unfinished by an earlier
   // test in the same file would never complete in this one.
@@ -174,7 +195,11 @@ Future<BonfireGame> pumpGamePage(
 
   await tester.pumpWidget(
     MaterialApp(
-      home: GamePage(character: character, levelIndex: levelIndex),
+      home: GamePage(
+        character: character,
+        levelIndex: levelIndex,
+        startingProgress: startingProgress,
+      ),
     ),
   );
   await whileLoading?.call();

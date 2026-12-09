@@ -14,12 +14,14 @@ import 'hud/boss_health_bar.dart';
 import 'hud/controls_hint.dart';
 import 'hud/fps_counter.dart';
 import 'hud/touch_action_buttons.dart';
+import 'hud/xp_bar.dart';
 import 'inventory/inventory.dart';
 import 'inventory/inventory_panel.dart';
 import 'maps/molten_depths_map.dart';
 import 'maps/night_vault_map.dart';
 import 'player/hero_player.dart';
 import 'player/playable_character.dart';
+import 'progression/hero_progress.dart';
 import 'settings/game_settings.dart';
 
 void main() {
@@ -1439,10 +1441,19 @@ final _levels =
     ];
 
 class GamePage extends StatefulWidget {
-  const GamePage({required this.character, super.key, this.levelIndex = 0});
+  const GamePage({
+    required this.character,
+    super.key,
+    this.levelIndex = 0,
+    this.startingProgress = const ProgressSnapshot(),
+  });
 
   final int levelIndex;
   final PlayableCharacter character;
+
+  /// The level and experience the hero starts the run with: level 1 with
+  /// none, for a new run.
+  final ProgressSnapshot startingProgress;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -1450,8 +1461,8 @@ class GamePage extends StatefulWidget {
 
 class _GamePageState extends State<GamePage> {
   late int _levelIndex = widget.levelIndex;
-  late double _currentLife = 100;
-  late double _maxLife = 100;
+  late double _currentLife = _progress.maxLife;
+  late double _maxLife = _progress.maxLife;
   bool _isDead = false;
   bool _hasWon = false;
   int _gameKeyCounter = 0;
@@ -1464,6 +1475,18 @@ class _GamePageState extends State<GamePage> {
   /// each level exit. It must not be taken lazily: the first read is the
   /// first TRY AGAIN, by which time the level's pickups are already in it.
   late InventorySnapshot _levelStartInventory;
+
+  /// The hero's level and experience this run. Like the inventory, it
+  /// survives level changes, and TRY AGAIN puts it back to
+  /// [_levelStartProgress]: the enemies are back too, and what they were
+  /// worth would otherwise be had again with every death.
+  late final HeroProgress _progress = HeroProgress.fromSnapshot(
+    widget.startingProgress,
+  );
+
+  /// The progress as the current level began, taken when
+  /// [_levelStartInventory] is.
+  late ProgressSnapshot _levelStartProgress;
   BonfireGameInterface? _game;
 
   /// The game of the level attempt being played: its map, hero and enemies.
@@ -1476,6 +1499,14 @@ class _GamePageState extends State<GamePage> {
   Widget? _gameWidget;
   String? _pickupMessage;
   async.Timer? _pickupMessageTimer;
+
+  /// A line waiting for the one on screen to have had its two seconds: the
+  /// level the boss's death was worth, behind the news that the exit is
+  /// open. It is kept here and not in the timer so that a message shown
+  /// meanwhile puts it off and does not lose it. The boss always leaves a
+  /// potion where the hero is standing, and 'Picked up Health Potion' would
+  /// otherwise be the last the player heard of the largest award there is.
+  String? _queuedMessage;
 
   /// How the fight with the level's boss stands, for the bar on the HUD:
   /// null until the boss notices the hero, and again once it is dead. It
@@ -1505,6 +1536,7 @@ class _GamePageState extends State<GamePage> {
   void initState() {
     super.initState();
     _levelStartInventory = _inventory.snapshot();
+    _levelStartProgress = _progress.snapshot();
     _inventory.addListener(_onInventoryChanged);
     GameSettingsController.instance.addListener(_applyLiveSettings);
   }
@@ -1514,6 +1546,7 @@ class _GamePageState extends State<GamePage> {
     GameSettingsController.instance.removeListener(_applyLiveSettings);
     _pickupMessageTimer?.cancel();
     _inventory.dispose();
+    _progress.dispose();
     _bossStatus.dispose();
     super.dispose();
   }
@@ -1568,7 +1601,28 @@ class _GamePageState extends State<GamePage> {
   /// Called by an enemy as it dies.
   void _handleEnemyDefeated(EnemyType type) {
     if (!mounted) return;
-    _showMessage('${type.name} defeated');
+    final levelUp = _awardXp(type.xpReward);
+    // The newer level is the one to tell. An older one still waiting its
+    // turn would come after it and seem to take it back.
+    if (levelUp != null) _queuedMessage = null;
+    _showMessage(levelUp ?? '${type.name} defeated');
+  }
+
+  /// Gives the hero [amount] experience for a kill. Returns what to tell
+  /// the player if that gained a level, and null if it did not.
+  ///
+  /// A run that is over earns nothing, and nor does a hero that has fallen
+  /// and is still playing its death: the page is not told it is dead until
+  /// that has finished.
+  String? _awardXp(int amount) {
+    final hero = _hero;
+    if (_isDead || _hasWon || hero == null || hero.isDead) return null;
+    if (_progress.gainXp(amount) == 0) return null;
+    hero.levelUp(
+      maxLife: _progress.maxLife,
+      damageBonus: _progress.damageBonus,
+    );
+    return 'Level ${_progress.level}! Life and damage up';
   }
 
   /// Called by the boss when its fight starts and whenever its life or
@@ -1585,7 +1639,11 @@ class _GamePageState extends State<GamePage> {
   void _handleBossDefeated(BossType type) {
     _bossDefeated = true;
     _bossStatus.value = null;
-    _showMessage('${type.name} defeated. The exit is open.');
+    // The open exit first: it is what the player has to act on.
+    _showMessage(
+      '${type.name} defeated. The exit is open.',
+      followedBy: _awardXp(type.xpReward),
+    );
   }
 
   /// The level attempt is over: its boss, alive or dead, goes with it. The
@@ -1595,12 +1653,23 @@ class _GamePageState extends State<GamePage> {
     _bossStatus.value = null;
   }
 
-  /// Shows [message] under the health bar for two seconds.
-  void _showMessage(String message) {
+  /// Shows [message] under the health bar for two seconds, and then
+  /// [followedBy] for two more if there is one. A message shown meanwhile
+  /// takes the place of [message] only: what was to follow comes after it
+  /// instead. A run that has ended is told nothing more.
+  void _showMessage(String message, {String? followedBy}) {
     _pickupMessageTimer?.cancel();
+    if (followedBy != null) _queuedMessage = followedBy;
     setState(() => _pickupMessage = message);
     _pickupMessageTimer = async.Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _pickupMessage = null);
+      if (!mounted) return;
+      final next = _queuedMessage;
+      _queuedMessage = null;
+      if (next != null && !_isDead && !_hasWon) {
+        _showMessage(next);
+      } else {
+        setState(() => _pickupMessage = null);
+      }
     });
   }
 
@@ -1646,6 +1715,7 @@ class _GamePageState extends State<GamePage> {
         maxLife: () => _hero?.life.max ?? _maxLife,
         attackDamage: () => _hero?.attackDamage,
         onUsePotion: _usePotion,
+        progress: _progress,
       ),
     );
   }
@@ -1656,9 +1726,12 @@ class _GamePageState extends State<GamePage> {
     if (!mounted || _isDead || _hasWon || levelIndex != _levelIndex) return;
     if (_levelIndex < _levels.length - 1) {
       _levelStartInventory = _inventory.snapshot();
+      _levelStartProgress = _progress.snapshot();
       setState(() {
         _levelIndex++;
-        _currentLife = 100;
+        // The next level's hero starts whole, at the level this one reached.
+        _currentLife = _progress.maxLife;
+        _maxLife = _progress.maxLife;
         _gameKeyCounter++;
         _game = null;
         _gameWidget = null;
@@ -1737,9 +1810,16 @@ class _GamePageState extends State<GamePage> {
 
   void _restartLevel() {
     _inventory.restore(_levelStartInventory);
+    _progress.restore(_levelStartProgress);
+    // Whatever the failed attempt was saying, or was about to say, goes
+    // with it: the level it announced has just been taken back.
+    _pickupMessageTimer?.cancel();
+    _queuedMessage = null;
     setState(() {
+      _pickupMessage = null;
       _isDead = false;
-      _currentLife = 100;
+      _currentLife = _progress.maxLife;
+      _maxLife = _progress.maxLife;
       _gameKeyCounter++;
       _game = null;
       _gameWidget = null;
@@ -1875,9 +1955,9 @@ class _GamePageState extends State<GamePage> {
     final levelIndex = _levelIndex;
     final level = _levels[levelIndex];
     final boss = level.boss;
-    // What the boss and the exit of this attempt report is for this attempt
-    // only. A game that has been replaced must not reach the HUD of the
-    // one that replaced it.
+    // What the enemies, the boss and the exit of this attempt report is for
+    // this attempt only. A game that has been replaced must not reach the
+    // HUD of the one that replaced it, nor earn its hero anything.
     final attempt = _gameKeyCounter;
     bool isCurrent() => mounted && attempt == _gameKeyCounter;
 
@@ -1929,6 +2009,10 @@ class _GamePageState extends State<GamePage> {
         },
         onDeath: _handleDeath,
         weaponDamageBonus: _inventory.damageBonus,
+        // The level the hero has as this attempt starts. Levels gained
+        // during it reach the hero through [_awardXp].
+        levelDamageBonus: _progress.damageBonus,
+        maxLife: _progress.maxLife,
       ),
       backgroundColor: Colors.black,
       showCollisionArea: false,
@@ -1944,7 +2028,9 @@ class _GamePageState extends State<GamePage> {
               spawn.centreY(level.mapTileSize),
             ),
             tileSize: level.mapTileSize,
-            onDefeated: _handleEnemyDefeated,
+            onDefeated: (type) {
+              if (isCurrent()) _handleEnemyDefeated(type);
+            },
             onPickup: _handlePickup,
           ),
         if (boss != null)
@@ -1957,7 +2043,9 @@ class _GamePageState extends State<GamePage> {
             onDefeated: (type) {
               if (isCurrent()) _handleBossDefeated(type);
             },
-            onMinionDefeated: _handleEnemyDefeated,
+            onMinionDefeated: (type) {
+              if (isCurrent()) _handleEnemyDefeated(type);
+            },
             onPickup: _handlePickup,
           ),
       ],
@@ -2098,16 +2186,26 @@ class _GamePageState extends State<GamePage> {
                                       ),
                                     ),
                                   ),
+                                  const SizedBox(height: 3),
+                                  XpBar(progress: _progress),
                                 ],
                               ),
                               const SizedBox(width: 10),
-                              Text(
-                                '${_currentLife.toInt()}/${_maxLife.toInt()}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${_currentLife.toInt()}/${_maxLife.toInt()}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  LevelLabel(progress: _progress),
+                                ],
                               ),
                             ],
                           ),

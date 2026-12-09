@@ -26,7 +26,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     this.onDeath,
     this.onLifeUpdate,
     this.weaponDamageBonus = 0,
+    this.levelDamageBonus = 0,
+    double maxLife = 100,
   }) : super(
+         life: maxLife,
          size: Vector2(
            tileSize * 3.5 * (character.textureWidth / 96.0),
            tileSize * 3.5 * (character.textureHeight / 84.0),
@@ -88,10 +91,53 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   /// Extra melee damage from the equipped weapon, set by the inventory.
   double weaponDamageBonus;
 
+  /// Extra melee damage from the hero's level, set by whoever keeps the
+  /// run's progress: at the start for the level the hero has, and by
+  /// [levelUp] after that.
+  double levelDamageBonus;
+
   double get attackDamage => HeroCombat.attackDamage(
     attackStat: character.attackStat,
     weaponBonus: weaponDamageBonus,
+    levelBonus: levelDamageBonus,
   );
+
+  /// How long the glow of a level gained stays on the hero, in seconds.
+  /// Counted in [update], so it stops with the game.
+  static const double levelUpGlowTime = 0.9;
+
+  /// Time left of that glow.
+  double _levelUpGlow = 0;
+
+  /// Whether the glow of a level gained is on the hero now.
+  bool get isShowingLevelUp => _levelUpGlow > 0;
+
+  final Paint _levelUpRing = Paint()..style = PaintingStyle.stroke;
+
+  /// The hero has gained a level: the most life it can have becomes
+  /// [maxLife], each blow adds [damageBonus], and it glows for a moment.
+  ///
+  /// The life it has goes up by what the most went up by, and no more. A
+  /// wounded hero is as wounded as it was, so a level gained in the middle
+  /// of a fight is a help and not a way out of it; and one at full life is
+  /// still at full life, which only raising the top of the bar would undo.
+  ///
+  /// A dead hero is left as it fell.
+  void levelUp({required double maxLife, required double damageBonus}) {
+    if (isDead) return;
+    levelDamageBonus = damageBonus;
+    final gained = maxLife - life.max;
+    if (gained > 0) {
+      final current = life.value;
+      // Bonfire has no way to change the most life alone: this sets both,
+      // and the next line puts the life back. Neither is a hit or a heal,
+      // so the listeners for those stay quiet; the HUD is told below.
+      life.initial(maxLife);
+      life.update(current + gained, verifyDieOrRevive: false);
+    }
+    _levelUpGlow = levelUpGlowTime;
+    onLifeUpdate?.call(life.value, life.max);
+  }
 
   /// Side of the hero's collision square, in tiles. This is the size the Dark
   /// Knight has always had: 28% of its 3.5-tile sprite.
@@ -146,7 +192,28 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     speed = tileSize * 4.5 * sensitivity;
     _combat.tick(dt);
     if (_hurtFlash > 0) _hurtFlash -= dt;
+    if (_levelUpGlow > 0) _levelUpGlow -= dt;
     _updateTint();
+  }
+
+  @override
+  void render(Canvas canvas) {
+    if (_levelUpGlow > 0 && !_isDead) _renderLevelUp(canvas);
+    super.render(canvas);
+  }
+
+  /// A gold ring that spreads from the hero's feet and fades, under the
+  /// sprite: with the wash in [_updateTint], what shows a level gained.
+  void _renderLevelUp(Canvas canvas) {
+    final along = (1 - _levelUpGlow / levelUpGlowTime).clamp(0.0, 1.0);
+    _levelUpRing
+      ..color = levelUpTint.withValues(alpha: 1 - along)
+      ..strokeWidth = 1 + 3 * (1 - along);
+    canvas.drawCircle(
+      Offset(size.x / 2, size.y / 2 + tileSize * 0.4),
+      tileSize * (0.5 + 1.1 * along),
+      _levelUpRing,
+    );
   }
 
   /// A raised guard shows as a wash of colour on every character, for
@@ -163,6 +230,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
       applyTint(paint, hurtTint);
     } else if (_combat.isDefending) {
       applyTint(paint, guardTint);
+    } else if (_levelUpGlow > 0) {
+      // Last of the three: being hit and being covered matter more.
+      applyTint(
+        paint,
+        levelUpTint.withValues(alpha: 0.6 * _levelUpGlow / levelUpGlowTime),
+      );
     } else {
       applyTint(paint, null);
     }

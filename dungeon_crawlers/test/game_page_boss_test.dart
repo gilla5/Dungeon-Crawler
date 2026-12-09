@@ -690,7 +690,9 @@ void main() {
       wound(boss, 1000);
       await pumpFrames(tester, 80);
 
-      expect(hero.life.value, before);
+      // The kill is worth two levels to a new hero, and 10 life each. The
+      // slam would have cost 25.
+      expect(hero.life.value, before + 20);
       expect(rings(game).where((ring) => !ring.hasLanded), isEmpty);
     });
   });
@@ -1054,7 +1056,8 @@ void main() {
       walk(game, JoystickMoveDirectional.IDLE);
       expect(hero.position.x - from, greaterThan(45));
       expect(hero.rectCollision.center.dx, greaterThan(whereItFell.x - 5));
-      expect(hero.life.value, 100);
+      // Unhurt: 100, and the 20 that the two levels the kill was worth add.
+      expect(hero.life.value, 120);
 
       // Longer than an ordinary enemy takes, and then it is gone.
       expect(boss.isMounted, isTrue);

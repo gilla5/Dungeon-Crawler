@@ -202,6 +202,12 @@ class BossType extends EnemyType {
 /// costs four strikes and a slam, 105 life, so it cannot be won that way
 /// bare-handed. Guarding or stepping back from the strikes and walking out
 /// of the slams is what wins. test/boss_brain_test.dart works the sums.
+///
+/// That hero is at level 1, having run past everything. One who fought
+/// everything on the way arrives at level 4, with 130 life and 6 more to a
+/// blow: standing in front of it still costs that hero 85 to 105 life
+/// bare-handed and 65 with the blade. test/progression_balance_test.dart
+/// works those.
 const forgeWarden = BossType(
   name: 'Forge Warden',
   idleAsset: 'characters/demon_idle.png',

@@ -37,9 +37,10 @@ class BossHealthBar extends StatelessWidget {
 
   /// How far down the bar starts: centred on the 48-pixel row of buttons,
   /// or clear of the health panel and the message under it, which end
-  /// about 126 below the top margin.
+  /// about 132 below the top margin now that the panel has the experience
+  /// bar in it.
   static const double _topBesideButtons = 5;
-  static const double _topBelowMessages = 132;
+  static const double _topBelowMessages = 138;
 
   @override
   Widget build(BuildContext context) {
