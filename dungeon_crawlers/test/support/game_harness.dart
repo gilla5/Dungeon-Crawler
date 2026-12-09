@@ -15,6 +15,10 @@ import 'package:dungeon_crawlers/objects/level_exit.dart';
 import 'package:dungeon_crawlers/player/hero_player.dart';
 import 'package:dungeon_crawlers/player/playable_character.dart';
 import 'package:dungeon_crawlers/progression/hero_progress.dart';
+import 'package:dungeon_crawlers/save/game_saves.dart';
+import 'package:dungeon_crawlers/save/run_checkpoint.dart';
+import 'package:dungeon_crawlers/save/run_save.dart';
+import 'package:dungeon_crawlers/save/save_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -173,38 +177,43 @@ Future<void> pumpFrames(WidgetTester tester, [int frames = 1]) async {
   }
 }
 
-/// Shows a [GamePage] and runs it until the map, the player, the level's
-/// enemies and the page's own reference to the game are all in place.
-///
-/// [whileLoading] runs after the page's first frame, before the level has
-/// loaded. [startingProgress] is the level and experience the run starts
-/// with: those of a new run, unless given.
-Future<BonfireGame> pumpGamePage(
-  WidgetTester tester, {
-  int levelIndex = lastLevelIndex,
-  PlayableCharacter character = defaultPlayableCharacter,
-  Future<void> Function()? whileLoading,
-  ProgressSnapshot startingProgress = const ProgressSnapshot(),
-}) async {
-  // Image and sprite caches are static. A load left unfinished by an earlier
-  // test in the same file would never complete in this one.
+/// How many dungeons the game has, which a save has to be read against.
+const dungeonCount = 2;
+
+/// Makes [store] the place the game saves to and loads from, as `main`
+/// does with the device's storage, and forgets what was known of any other.
+void useSaveStore(SaveStore store) {
+  gameSaves = GameSaves(store);
+}
+
+/// The run saved in [store], or null if it holds none that can be played.
+RunSave? savedRunIn(MemorySaveStore store) {
+  return RunSave.decode(
+    store.data[GameSaves.runKey],
+    saveCatalog(dungeonCount: dungeonCount),
+  );
+}
+
+/// Empties the image and sprite caches. They are static, and a load left
+/// unfinished by an earlier test in the same file would never complete in
+/// the next one.
+void clearGameCaches() {
   Flame.images.clearCache();
   MapAssetsManager.spriteCache.clear();
   MapAssetsManager.spriteAnimationCache.clear();
   rootBundle.clear();
+}
 
-  await tester.pumpWidget(
-    MaterialApp(
-      home: GamePage(
-        character: character,
-        levelIndex: levelIndex,
-        startingProgress: startingProgress,
-      ),
-    ),
-  );
-  await whileLoading?.call();
-
-  bool mapLoaded() => levelLoaded(currentGame(tester), levelIndex);
+/// Runs frames until the page on screen has loaded all of level
+/// [levelIndex] and has been told so by Bonfire.
+Future<BonfireGame> waitForLevel(WidgetTester tester, int levelIndex) async {
+  bool mapLoaded() {
+    final shown = find.byWidgetPredicate(
+      (w) => w is ListenerGameWidget<BonfireGame>,
+    );
+    return shown.evaluate().isNotEmpty &&
+        levelLoaded(currentGame(tester), levelIndex);
+  }
 
   for (var i = 0; i < 600 && !mapLoaded(); i++) {
     await runFrames(tester, 1);
@@ -214,4 +223,55 @@ Future<BonfireGame> pumpGamePage(
   // A few more frames so Bonfire reports the game as ready to the page.
   await runFrames(tester, 10);
   return currentGame(tester);
+}
+
+/// Starts the whole app, as `main` does but saving to [saveStore], and
+/// runs it until the start screen has read what is saved there. No game is
+/// running yet: use [waitForLevel] once a test has started one.
+Future<void> pumpApp(WidgetTester tester, {required SaveStore saveStore}) async {
+  clearGameCaches();
+  useSaveStore(saveStore);
+  await tester.pumpWidget(const MyApp());
+  // No real time is waited for here, as [runFrames] would: nothing on the
+  // menus needs it, and with the start screen's blurred background on show
+  // each such wait takes a tenth of a second.
+  await pumpFrames(tester, 3);
+}
+
+/// Shows a [GamePage] and runs it until the map, the player, the level's
+/// enemies and the page's own reference to the game are all in place.
+///
+/// [whileLoading] runs after the page's first frame, before the level has
+/// loaded. [startingProgress] and [startingInventory] are the level, the
+/// experience and the belongings the run starts with: those of a new run,
+/// unless given. The page saves to [saveStore], which is a new, empty one
+/// unless given, so that no test finds a run saved by the test before it;
+/// or through [saves], for a test that needs to say how long a write may
+/// take.
+Future<BonfireGame> pumpGamePage(
+  WidgetTester tester, {
+  int levelIndex = lastLevelIndex,
+  PlayableCharacter character = defaultPlayableCharacter,
+  Future<void> Function()? whileLoading,
+  ProgressSnapshot startingProgress = const ProgressSnapshot(),
+  InventorySnapshot startingInventory = const InventorySnapshot.empty(),
+  SaveStore? saveStore,
+  GameSaves? saves,
+}) async {
+  clearGameCaches();
+  gameSaves = saves ?? GameSaves(saveStore ?? MemorySaveStore());
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: GamePage(
+        character: character,
+        levelIndex: levelIndex,
+        startingProgress: startingProgress,
+        startingInventory: startingInventory,
+      ),
+    ),
+  );
+  await whileLoading?.call();
+
+  return waitForLevel(tester, levelIndex);
 }

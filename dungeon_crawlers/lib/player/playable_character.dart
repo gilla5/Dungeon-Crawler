@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 class PlayableCharacter {
   const PlayableCharacter({
+    required this.id,
     required this.name,
     required this.description,
     required this.idleAsset,
@@ -28,6 +29,9 @@ class PlayableCharacter {
     this.textureHeight = 100,
   });
 
+  /// What a save calls this hero. It must never change, and no two heroes
+  /// may share one: [name] is free to be reworded, this is not.
+  final String id;
   final String name;
   final String description;
   final String idleAsset;
@@ -55,6 +59,7 @@ class PlayableCharacter {
 }
 
 const darkKnightCharacter = PlayableCharacter(
+  id: 'dark_knight',
   name: 'Dark Knight',
   description: 'A matte black plate warrior with a crimson crest and master swordcraft.',
   idleAsset: 'knight/idle.png',
@@ -86,6 +91,7 @@ const defaultPlayableCharacter = darkKnightCharacter;
 const playableCharacters = <PlayableCharacter>[
   darkKnightCharacter,
   PlayableCharacter(
+    id: 'soldier',
     name: 'Soldier',
     description: 'A disciplined fighter ready for any dungeon.',
     idleAsset: 'characters/soldier_idle.png',
@@ -100,6 +106,7 @@ const playableCharacters = <PlayableCharacter>[
     textureHeight: 100,
   ),
   PlayableCharacter(
+    id: 'orc',
     name: 'Orc',
     description: 'A powerful warrior who fears no monster.',
     idleAsset: 'characters/orc_idle.png',
@@ -114,6 +121,7 @@ const playableCharacters = <PlayableCharacter>[
     textureHeight: 100,
   ),
   PlayableCharacter(
+    id: 'demon',
     name: 'Demon',
     description: 'A mysterious wanderer from the deepest rifts.',
     idleAsset: 'characters/demon_idle.png',
@@ -128,6 +136,7 @@ const playableCharacters = <PlayableCharacter>[
     textureHeight: 100,
   ),
   PlayableCharacter(
+    id: 'blood_monster',
     name: 'Blood Monster',
     description: 'A relentless creature born beneath the dungeon.',
     idleAsset: 'characters/blood_monster_idle.png',

@@ -19,13 +19,28 @@ import 'inventory/inventory.dart';
 import 'inventory/inventory_panel.dart';
 import 'maps/molten_depths_map.dart';
 import 'maps/night_vault_map.dart';
+import 'menu/continue_button.dart';
 import 'player/hero_player.dart';
 import 'player/playable_character.dart';
 import 'progression/hero_progress.dart';
+import 'save/game_saves.dart';
+import 'save/prefs_save_store.dart';
+import 'save/run_checkpoint.dart';
 import 'settings/game_settings.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Here and nowhere else: tests show the widgets without running this, so
+  // none of them reaches the device's storage.
+  gameSaves = GameSaves(PrefsSaveStore());
+  try {
+    // Before the first frame, so that it is drawn with the player's own
+    // settings. This gives up after [GameSaves.readTimeout]: a slow or
+    // broken store costs the settings, never the game.
+    await GameSettingsController.instance.load();
+  } catch (_) {
+    // The defaults will do.
+  }
   runApp(const MyApp());
 }
 
@@ -59,6 +74,10 @@ class _StartScreenState extends State<StartScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _backgroundController;
 
+  /// The run CONTINUE would go back to, or null while there is none to
+  /// offer: before the save has been read, or when it holds no run.
+  RunCheckpoint? _savedRun;
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +85,35 @@ class _StartScreenState extends State<StartScreen>
       vsync: this,
       duration: const Duration(seconds: 24),
     )..repeat(reverse: true);
+    _loadSavedRun();
+  }
+
+  /// Reads the saved run, and shows or hides CONTINUE to match. The menu
+  /// does not wait for it: PLAY is there from the first frame.
+  Future<void> _loadSavedRun() async {
+    final run = await gameSaves.loadRun(dungeonCount: _levels.length);
+    if (!mounted) return;
+    setState(() => _savedRun = run);
+  }
+
+  /// Opens [page] over the menu. Whatever is played there may have saved a
+  /// run or finished one by the time the player is back here.
+  Future<void> _open(Widget page) async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    await _loadSavedRun();
+  }
+
+  void _continueRun(RunCheckpoint run) {
+    _open(
+      GamePage(
+        character: run.character,
+        levelIndex: run.levelIndex,
+        startingInventory: run.inventory,
+        startingProgress: run.progress,
+      ),
+    );
   }
 
   @override
@@ -80,6 +128,9 @@ class _StartScreenState extends State<StartScreen>
       builder: (context) => const SettingsDialog(),
     );
   }
+
+  /// The least height the menu needs with the title above the buttons.
+  static const double _tallMenuHeight = 430;
 
   @override
   Widget build(BuildContext context) {
@@ -120,66 +171,151 @@ class _StartScreenState extends State<StartScreen>
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(28),
-              child: Column(
-                children: [
-                  const Spacer(flex: 2),
-                  const Text(
-                    'DUNGEON',
-                    style: TextStyle(
-                      color: Color(0xFFE7D2A4),
-                      fontSize: 48,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 8,
-                      shadows: [Shadow(blurRadius: 16, color: Colors.black)],
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final savedRun = _savedRun;
+                  final title = FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Text(
+                          'DUNGEON',
+                          style: TextStyle(
+                            color: Color(0xFFE7D2A4),
+                            fontSize: 48,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 8,
+                            shadows: [
+                              Shadow(blurRadius: 16, color: Colors.black),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          'CRAWLERS',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w300,
+                            letterSpacing: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const Text(
-                    'CRAWLERS',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w300,
-                      letterSpacing: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 52),
-                  _MenuButton(
-                    label: 'PLAY',
-                    icon: Icons.play_arrow_rounded,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const MapSelectionScreen(),
+                  );
+                  final buttons = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // CONTINUE's place is kept whether or not it is
+                      // there. The save is read after the menu is up, and
+                      // PLAY must not move from under a finger when the
+                      // answer comes.
+                      SizedBox(
+                        width: ContinueButton.width,
+                        height: ContinueButton.height + 14,
+                        child: savedRun == null
+                            ? null
+                            : Align(
+                                alignment: Alignment.topCenter,
+                                child: ContinueButton(
+                                  summary: _runSummary(savedRun),
+                                  onPressed: () => _continueRun(savedRun),
+                                ),
+                              ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _MenuButton(
-                    label: 'SETTINGS',
-                    icon: Icons.settings_outlined,
-                    onPressed: _openSettings,
-                    subdued: true,
-                  ),
-                  const SizedBox(height: 14),
-                  _MenuButton(
-                    label: 'CHARACTERS',
-                    icon: Icons.groups_2_outlined,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const CharacterGalleryScreen(),
+                      _MenuButton(
+                        label: 'PLAY',
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: () => _open(const MapSelectionScreen()),
                       ),
-                    ),
-                    subdued: true,
-                  ),
-                  const Spacer(flex: 3),
-                  const Text(
+                      const SizedBox(height: 14),
+                      _MenuButton(
+                        label: 'SETTINGS',
+                        icon: Icons.settings_outlined,
+                        onPressed: _openSettings,
+                        subdued: true,
+                      ),
+                      const SizedBox(height: 14),
+                      _MenuButton(
+                        label: 'CHARACTERS',
+                        icon: Icons.groups_2_outlined,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CharacterGalleryScreen(),
+                          ),
+                        ),
+                        subdued: true,
+                      ),
+                    ],
+                  );
+                  const footer = Text(
                     'ENTER THE DARK. FIND YOUR WAY OUT.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 11,
                       letterSpacing: 2,
                     ),
-                  ),
-                ],
+                  );
+
+                  // A phone on its side is not tall enough for the title
+                  // above four buttons, so there the title stands beside
+                  // them. Either way the menu is made smaller before it is
+                  // allowed to run off the screen.
+                  final onItsSide =
+                      constraints.maxHeight < _tallMenuHeight &&
+                      constraints.maxWidth > constraints.maxHeight;
+                  if (onItsSide) {
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(child: Center(child: title)),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: buttons,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        footer,
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          // A little above the middle, as it always was.
+                          alignment: const Alignment(0, -0.2),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: constraints.maxWidth,
+                                  ),
+                                  child: title,
+                                ),
+                                const SizedBox(height: 24),
+                                buttons,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      footer,
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -265,10 +401,161 @@ class CharacterSelectionScreen extends StatefulWidget {
 class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
   int _selectedIndex = 0;
 
+  /// Whether ENTER THE DUNGEON has been tapped and is being acted on, so
+  /// that a second tap does not start a second game.
+  bool _entering = false;
+
+  /// The shortest side a screen can have and be a tablet's, by Android's
+  /// own reckoning. A screen on its side and shorter than this is a
+  /// phone's.
+  static const double _tabletShortestSide = 600;
+
+  /// Starts a new run with [character]. A new run's first save takes the
+  /// place of the run already saved, if there is one, so the player is
+  /// asked first: here, at the step that does it, and not at PLAY, which
+  /// only leads to looking at dungeons and heroes.
+  Future<void> _enterDungeon(PlayableCharacter character) async {
+    if (_entering) return;
+    _entering = true;
+    try {
+      final saved = await gameSaves.loadRun(dungeonCount: _levels.length);
+      if (!mounted) return;
+      if (saved != null) {
+        final replace = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: const Color(0xFF1C1510),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: const BorderSide(color: Color(0xFFE7D2A4), width: 2),
+            ),
+            title: const Text(
+              'Start a new run?',
+              style: TextStyle(color: Color(0xFFE7D2A4)),
+            ),
+            content: Text(
+              'The saved run will be replaced:\n${_runSummary(saved)}',
+              style: const TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text(
+                  'CANCEL',
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF8F351F),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('START NEW RUN'),
+              ),
+            ],
+          ),
+        );
+        if (replace != true || !mounted) return;
+      }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              GamePage(levelIndex: widget.levelIndex, character: character),
+        ),
+      );
+    } finally {
+      _entering = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final selected = playableCharacters[_selectedIndex];
     final currentLevel = _levels[widget.levelIndex];
+
+    // A phone on its side has no height for the roster above the chosen
+    // hero above the button: laid out so, the roster is left no room at all
+    // and the button runs off the bottom. There the roster stands beside
+    // the other two. A tablet on its side has the height, and keeps the
+    // upright layout.
+    final screen = MediaQuery.sizeOf(context);
+    final onItsSide =
+        screen.width > screen.height && screen.height < _tabletShortestSide;
+
+    // Dungeon Character Roster Grid
+    final roster = GridView.builder(
+      itemCount: playableCharacters.length,
+      gridDelegate: onItsSide
+          // As many to a row as fit at about the size they are on a phone
+          // held upright, so that at least one row of heroes shows whole.
+          ? const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 150,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.92,
+            )
+          : const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.92,
+            ),
+      itemBuilder: (context, index) {
+        final character = playableCharacters[index];
+        return _DungeonRosterTile(
+          character: character,
+          selected: index == _selectedIndex,
+          onPressed: () => setState(() => _selectedIndex = index),
+        );
+      },
+    );
+
+    // Selected Hero Dungeon Showcase Card
+    final showcase = _DungeonHeroShowcase(character: selected);
+
+    // Enter Dungeon Action Button (FittedBox to prevent right overflow)
+    final enterButton = SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF8F351F),
+          foregroundColor: Colors.white,
+          elevation: 8,
+          shadowColor: Colors.black,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+            side: const BorderSide(color: Color(0xFFE7D2A4), width: 2),
+          ),
+        ),
+        onPressed: () => _enterDungeon(selected),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.local_fire_department_rounded,
+                size: 26,
+                color: Color(0xFFE7D2A4),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'ENTER THE DUNGEON (${selected.name.toUpperCase()})',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                  color: Colors.white,
+                  shadows: [Shadow(blurRadius: 4, color: Colors.black)],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -290,7 +577,9 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           Container(color: Colors.black.withValues(alpha: 0.85)),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 60, 16, 16),
+              // The safe area already ends under the title bar. On its
+              // side the screen cannot spare the further gap.
+              padding: EdgeInsets.fromLTRB(16, onItsSide ? 8 : 60, 16, 16),
               child: Column(
                 children: [
                   // Dungeon Responsive Header
@@ -364,89 +653,37 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Dungeon Character Roster Grid
-                  Expanded(
-                    child: GridView.builder(
-                      itemCount: playableCharacters.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 0.92,
-                          ),
-                      itemBuilder: (context, index) {
-                        final character = playableCharacters[index];
-                        return _DungeonRosterTile(
-                          character: character,
-                          selected: index == _selectedIndex,
-                          onPressed: () =>
-                              setState(() => _selectedIndex = index),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Selected Hero Dungeon Showcase Card
-                  _DungeonHeroShowcase(character: selected),
-
-                  const SizedBox(height: 12),
-
-                  // Enter Dungeon Action Button (FittedBox to prevent right overflow)
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF8F351F),
-                        foregroundColor: Colors.white,
-                        elevation: 8,
-                        shadowColor: Colors.black,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                          side: const BorderSide(
-                            color: Color(0xFFE7D2A4),
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                      onPressed: () => Navigator.of(context).pushReplacement(
-                        MaterialPageRoute<void>(
-                          builder: (_) => GamePage(
-                            levelIndex: widget.levelIndex,
-                            character: selected,
-                          ),
-                        ),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.local_fire_department_rounded,
-                              size: 26,
-                              color: Color(0xFFE7D2A4),
+                  if (onItsSide)
+                    // The roster on the left, and on the right the chosen
+                    // hero above the button. The button is not in anything
+                    // that scrolls, so all of it is always there to press.
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: roster),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: SingleChildScrollView(child: showcase),
+                                ),
+                                const SizedBox(height: 12),
+                                enterButton,
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'ENTER THE DUNGEON (${selected.name.toUpperCase()})',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 2,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(blurRadius: 4, color: Colors.black),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
+                    )
+                  else ...[
+                    Expanded(child: roster),
+                    const SizedBox(height: 12),
+                    showcase,
+                    const SizedBox(height: 12),
+                    enterButton,
+                  ],
                 ],
               ),
             ),
@@ -1395,6 +1632,13 @@ class _MapCard extends StatelessWidget {
   }
 }
 
+/// What CONTINUE and the warning before a new run say of a saved run: who,
+/// where, and how far along.
+String _runSummary(RunCheckpoint run) {
+  return '${run.character.name} \u00b7 ${_levels[run.levelIndex].name} '
+      '\u00b7 LV ${run.progress.level}';
+}
+
 /// The playable levels, in order. Each entry pairs a display name with the
 /// function that builds that level's [WorldMap], player spawn position, tile size,
 /// the enemies that stand in it when it starts, and the boss that holds its
@@ -1446,6 +1690,7 @@ class GamePage extends StatefulWidget {
     super.key,
     this.levelIndex = 0,
     this.startingProgress = const ProgressSnapshot(),
+    this.startingInventory = const InventorySnapshot.empty(),
   });
 
   final int levelIndex;
@@ -1454,6 +1699,10 @@ class GamePage extends StatefulWidget {
   /// The level and experience the hero starts the run with: level 1 with
   /// none, for a new run.
   final ProgressSnapshot startingProgress;
+
+  /// What the hero carries as the run starts: nothing, for a new run. A
+  /// run that is continued starts with what its save holds.
+  final InventorySnapshot startingInventory;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -1535,10 +1784,29 @@ class _GamePageState extends State<GamePage> {
   @override
   void initState() {
     super.initState();
+    _inventory.restore(widget.startingInventory);
     _levelStartInventory = _inventory.snapshot();
     _levelStartProgress = _progress.snapshot();
     _inventory.addListener(_onInventoryChanged);
     GameSettingsController.instance.addListener(_applyLiveSettings);
+    // A new run takes the place of the run that was saved now, as its first
+    // dungeon begins, and not when the player went to choose one.
+    _saveRun();
+  }
+
+  /// Saves the run as the level about to be played begins: the very state
+  /// TRY AGAIN goes back to. Called as each level starts and at no other
+  /// time, so that leaving and continuing cannot be used to keep a level's
+  /// potions and experience and have them again. Nothing waits for it.
+  void _saveRun() {
+    gameSaves.saveRun(
+      RunCheckpoint(
+        character: widget.character,
+        levelIndex: _levelIndex,
+        inventory: _levelStartInventory,
+        progress: _levelStartProgress,
+      ),
+    );
   }
 
   @override
@@ -1737,9 +2005,12 @@ class _GamePageState extends State<GamePage> {
         _gameWidget = null;
         _forgetBoss();
       });
+      _saveRun();
       return;
     }
     _hasWon = true;
+    // The run is finished: there is nothing left of it to continue.
+    gameSaves.clearRun();
     // The run is over. Stop the game so a vent next to the exit cannot kill
     // the player behind the victory dialog.
     _game?.pauseEngine();
@@ -1903,7 +2174,10 @@ class _GamePageState extends State<GamePage> {
     final shouldQuit = await _showPausedDialog<bool>(
       (context) => AlertDialog(
         title: const Text('Leave dungeon?'),
-        content: const Text('Your current progress in this run will be lost.'),
+        content: const Text(
+          'The run is saved as you entered this dungeon. What you have done '
+          'in it since will be lost.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

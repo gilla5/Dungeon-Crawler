@@ -1,65 +1,45 @@
 import 'package:flutter/material.dart';
 
-/// Game configuration settings model.
-class GameSettings {
-  final double masterVolume; // 0.0 to 1.0
-  final double sfxVolume; // 0.0 to 1.0
-  final double brightness; // 0.1 to 1.0 (dungeon ambient lighting level)
-  final double joystickSensitivity; // 0.5 to 2.0 (player move speed factor)
-  final double cameraZoom; // 0.8 to 1.5
-  final bool showVirtualJoystick;
-  final bool showHints;
-  final bool showFps;
-  final String visualPreset; // 'Normal', 'Moody Dark', 'Sepia Vintage', 'High Contrast'
+import '../save/game_saves.dart';
+import 'game_settings_model.dart';
 
-  const GameSettings({
-    this.masterVolume = 0.8,
-    this.sfxVolume = 0.8,
-    this.brightness = 0.6,
-    this.joystickSensitivity = 1.0,
-    this.cameraZoom = 1.0,
-    this.showVirtualJoystick = true,
-    this.showHints = true,
-    this.showFps = false,
-    this.visualPreset = 'Normal',
-  });
-
-  GameSettings copyWith({
-    double? masterVolume,
-    double? sfxVolume,
-    double? brightness,
-    double? joystickSensitivity,
-    double? cameraZoom,
-    bool? showVirtualJoystick,
-    bool? showHints,
-    bool? showFps,
-    String? visualPreset,
-  }) {
-    return GameSettings(
-      masterVolume: masterVolume ?? this.masterVolume,
-      sfxVolume: sfxVolume ?? this.sfxVolume,
-      brightness: brightness ?? this.brightness,
-      joystickSensitivity: joystickSensitivity ?? this.joystickSensitivity,
-      cameraZoom: cameraZoom ?? this.cameraZoom,
-      showVirtualJoystick: showVirtualJoystick ?? this.showVirtualJoystick,
-      showHints: showHints ?? this.showHints,
-      showFps: showFps ?? this.showFps,
-      visualPreset: visualPreset ?? this.visualPreset,
-    );
-  }
-}
+export 'game_settings_model.dart';
 
 /// Global controller managing game settings state.
 class GameSettingsController extends ValueNotifier<GameSettings> {
   GameSettingsController._() : super(const GameSettings());
 
+  /// A controller apart from [instance], holding the defaults as a newly
+  /// started app does: for testing what [load] brings back.
+  @visibleForTesting
+  GameSettingsController.fresh() : super(const GameSettings());
+
   static final GameSettingsController instance = GameSettingsController._();
 
+  /// Every change is saved as it is made, through [gameSaves], which sees
+  /// to it that a run of changes is not a run of writes.
   void update(GameSettings newSettings) {
     value = newSettings;
+    gameSaves.saveSettings(newSettings);
   }
 
   void resetToDefaults() {
     value = const GameSettings();
+    gameSaves.saveSettings(value);
+  }
+
+  /// Takes on the settings an earlier session saved, if there are any.
+  /// Never throws and never takes longer than [GameSaves.readTimeout], so
+  /// `main` can wait for it before showing anything. It does not write: what
+  /// it found is what is stored.
+  ///
+  /// A store too slow to wait for is still listened to. Its settings are
+  /// taken on when they come, unless some were saved in the meantime:
+  /// left on the defaults, the first change made in the settings dialog
+  /// would be written, defaults and all, over settings that were there all
+  /// along.
+  Future<void> load() async {
+    final saved = await gameSaves.loadSettings(onLate: (late) => value = late);
+    if (saved != null) value = saved;
   }
 }

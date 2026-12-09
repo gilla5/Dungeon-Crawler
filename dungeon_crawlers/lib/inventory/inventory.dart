@@ -5,6 +5,7 @@ enum ItemKind { potion, weapon }
 /// A kind of item that can be found in the dungeon.
 class GameItem {
   const GameItem({
+    required this.id,
     required this.name,
     required this.description,
     required this.icon,
@@ -13,6 +14,9 @@ class GameItem {
     this.damageBonus = 0,
   });
 
+  /// What a save calls this item. It must never change, and no two items
+  /// may share one: [name] is free to be reworded, this is not.
+  final String id;
   final String name;
   final String description;
   final IconData icon;
@@ -26,6 +30,7 @@ class GameItem {
 }
 
 const healthPotion = GameItem(
+  id: 'health_potion',
   name: 'Health Potion',
   description: 'Restores 30 HP',
   icon: Icons.local_drink_rounded,
@@ -34,6 +39,7 @@ const healthPotion = GameItem(
 );
 
 const emberBlade = GameItem(
+  id: 'ember_blade',
   name: 'Ember Blade',
   description: '+10 damage',
   icon: Icons.whatshot_rounded,
@@ -48,6 +54,12 @@ class InventorySnapshot {
     required this.weapons,
     required this.equippedWeapon,
   });
+
+  /// What a hero carries at the start of a new run: nothing.
+  const InventorySnapshot.empty()
+    : potions = 0,
+      weapons = const [],
+      equippedWeapon = null;
 
   final int potions;
   final List<GameItem> weapons;
