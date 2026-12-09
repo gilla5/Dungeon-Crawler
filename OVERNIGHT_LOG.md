@@ -4,6 +4,43 @@ Branch `finish-game`, started 2026-12-07 from `origin/main` at `8e810c1`.
 The morning report goes at the top of this file when the work is finished.
 Until then this is a working log.
 
+## Where this stopped (2026-12-09, at your "stop for night")
+
+Steps 1 to 6 are committed and pushed; the last commit that passed my own
+gate is `949adf0` (analyze clean, 645 tests, debug APK built).
+
+**Step 7 (pause menu and audio) is written but NOT committed.** It is in
+the working tree. What I saw and did not see:
+
+- Its implementer reported analyze clean, 774 tests passing and the debug
+  APK building with the `audioplayers` plugin. That is the implementer's
+  run, not mine.
+- My own gate was stopped part-way when you said stop: `flutter analyze`
+  had passed ("No issues found"); `flutter test` and the build had not
+  finished. So I have not seen step 7's tests or build pass myself.
+- Two independent reviews of step 7 had started and were stopped before
+  reporting. Step 7 is unreviewed.
+
+To pick it up: from `dungeon_crawlers` run `flutter analyze`,
+`flutter test` and `flutter build apk --debug`; review the uncommitted
+change; then commit. To throw it away instead: `git checkout -- .` and
+delete the untracked files `git status` lists under `dungeon_crawlers/`
+(leave `.vscode/` and `AUDIT.md`).
+
+What the uncommitted step 7 contains: `audioplayers: ^6.8.1` in
+`pubspec.yaml`; ten generated WAV files in `assets/audio/` and their
+generator `tool/gen_sfx.py`; `lib/audio/` (sound rules in plain Dart, and
+one file that talks to the plugin); `lib/hud/pause_menu.dart`; a PAUSE
+button, Android back and Escape opening the pause menu, and pausing when
+the app is sent to the background; sounds wired to attacks, hits, deaths,
+pickups, level-ups, the boss slam, victory and defeat; a sample sound when
+a volume slider is released. It edits two tests from step 6 in
+`test/game_page_save_test.dart`, because they pinned "system back leaves
+the dungeon", which the pause menu changes on purpose.
+
+Step 8 (README) is not started in the repo. The morning report is not
+written. Nothing has been played or heard.
+
 ## Status
 
 | # | Step | State |
@@ -14,7 +51,7 @@ Until then this is a working log.
 | 4 | Boss | Done |
 | 5 | Progression | Done |
 | 6 | Saving | Done |
-| 7 | Pause menu and audio | In progress |
+| 7 | Pause menu and audio | Written, not committed, not reviewed |
 | 8 | README | Not started |
 
 ## Decisions
