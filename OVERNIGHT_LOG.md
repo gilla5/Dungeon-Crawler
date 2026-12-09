@@ -12,8 +12,8 @@ Until then this is a working log.
 | 2 | Touch controls | Done |
 | 3 | Enemies | Done |
 | 4 | Boss | Done |
-| 5 | Progression | In progress |
-| 6 | Saving | Not started |
+| 5 | Progression | Done |
+| 6 | Saving | In progress |
 | 7 | Pause menu and audio | Not started |
 | 8 | README | Not started |
 
@@ -322,6 +322,79 @@ removed directly; no test plays out a whole fight.
 Left as it was: ordinary enemies still only wake while on screen, so the
 zoomed-in gap fixed for the boss still exists for them.
 
+## Step 5: progression (done)
+
+What was built:
+
+- `lib/progression/hero_progress.dart`: the rules, in plain Dart. Going from
+  level L to L+1 costs 50 x L XP (50, 100, 150 and so on). Each level adds
+  10 max life and 2 damage. The cap is level 8.
+- Every kill gives its XP: Blood Crawler 10, Vault Sentry 18, Orc Brute 35,
+  the boss 150, and the boss's two summoned crawlers 10 each.
+- On a level-up the hero's maximum life and damage rise at once, the hero
+  glows gold with a ring from the feet, and the HUD says
+  "Level N! Life and damage up".
+- HUD: "LV n" under the life count and a thin gold XP bar under the health
+  bar (`lib/hud/xp_bar.dart`). The inventory panel shows the level and
+  "XP: a of b to level n".
+- Progress carries from The Night Vault into The Molten Depths. TRY AGAIN
+  puts level and XP back to what they were when the level began, the same
+  as the inventory, so dying cannot be used to collect the same XP twice.
+- `GamePage` takes an optional `startingProgress`, ready for step 6.
+
+Decisions made on the way:
+
+- **A level-up adds 10 to current life, not a full heal.** A wounded hero
+  stays as wounded as before; a level gained in the middle of the boss
+  fight is worth half a boss strike, not a reset.
+- **No XP numbers on the HUD, only a bar.** Existing tests expect a life
+  string such as `0/100` to appear exactly once, and a kill's message
+  ("Orc Brute defeated") is pinned by tests too, so a kill shows as the bar
+  moving. The numbers are in the inventory panel.
+- **At the cap XP stops counting** and the panel says "XP: MAX". One run
+  cannot reach the cap; the most is level 5.
+- **Enemy kills are now ignored if they come from a game that has been
+  replaced** (after TRY AGAIN or a level change), as the boss's already were.
+- **After the boss dies the HUD says the exit is open first, then the
+  level-up.** A message shown in between (the boss's potion being picked
+  up) delays the level-up line and no longer drops it. TRY AGAIN clears the
+  message line. Found in review.
+- **Two expectations in `test/game_page_boss_test.dart` were changed**, both
+  for the same reason: the tests kill the boss and then check the hero's
+  life, and that kill is now worth two levels, which is 20 life. `before`
+  became `before + 20` and `100` became `120`. Both still prove what they
+  were written to prove (the slam did not land; walking through the body
+  cost nothing). No other existing test was edited.
+
+Balance is arithmetic, not play. There are 271 XP in The Night Vault, 154
+in The Molten Depths before the boss, 20 from the boss's crawlers and 150
+from the boss. A player who fights everything is level 3 leaving the Night
+Vault and level 4 (130 life, +6 damage) on reaching the Forge Warden. A
+player who runs past everything arrives at level 1. At level 4 a Dark
+Knight who stands still and swings without a weapon now wins, losing about
+85 of 130 life; at level 1 the same hero dies.
+
+Review: 6 findings raised, 5 confirmed and fixed, 1 rejected. All were low
+severity. The review was interrupted by the usage limit and resumed; see
+Open problems.
+
+My gate after the fixes:
+
+| Command | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 438 passed |
+| `flutter build apk --debug` | Built `app-debug.apk` |
+
+The test run now takes about five minutes on this machine, up from under
+two after step 4.
+
+Not verifiable here: whether the curve feels right, whether the 3 px XP bar
+and the small "LV n" are readable on a phone, whether a kill's XP is
+noticed without a number, and whether the health panel clears the FPS
+counter at 360 px wide in the real font. The layout test at that width only
+proves this step added no width to the panel.
+
 ## Open problems
 
 - **The run stopped for several hours.** The first boss attempt hit the
@@ -330,3 +403,7 @@ zoomed-in gap fixed for the boss still exists for them.
   partial boss code left in the working tree analysed clean and passed 264
   tests, so the boss step was restarted on top of it with instructions to
   read it critically and finish it, not from scratch.
+- **The usage limit was hit a second time**, during the review of step 5.
+  The implementation had finished; one of three reviewers and three checks
+  of findings had not. I resumed the same run, which reused the finished
+  work and ran only the missing parts.
