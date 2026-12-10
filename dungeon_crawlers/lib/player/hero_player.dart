@@ -48,12 +48,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
              frames: character.idleFrames,
              stepTime: 0.12,
            ),
-           runRight: _loadAnimation(
-             character,
-             character.runAsset ?? character.walkAsset,
-             frames: character.runFrames,
-             stepTime: 0.1,
-           ),
+           runRight: _loadMovement(character),
          ),
        ) {
     // Bonfire calls this before it subtracts the damage. The defend reduction
@@ -202,6 +197,25 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         ),
       ),
     );
+  }
+
+  /// The sheet the hero moves with: its run sheet, or a character with none
+  /// moves with its walk sheet. Each is cut into its own number of frames.
+  static Future<SpriteAnimation> _loadMovement(PlayableCharacter character) {
+    final run = character.runAsset;
+    return run == null
+        ? _loadAnimation(
+            character,
+            character.walkAsset,
+            frames: character.walkFrames,
+            stepTime: 0.1,
+          )
+        : _loadAnimation(
+            character,
+            run,
+            frames: character.runFrames,
+            stepTime: 0.1,
+          );
   }
 
   @override
