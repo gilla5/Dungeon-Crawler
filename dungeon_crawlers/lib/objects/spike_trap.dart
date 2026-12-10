@@ -7,6 +7,15 @@ import '../maps/dungeon_tile.dart';
 
 /// Floor trap component that activates only while stepped on.
 class SpikeTrap extends GameDecoration with WithSensor<Player> {
+  /// What the trap takes each time it strikes.
+  static const double damage = 5;
+
+  /// How often the trap strikes a player standing on it, in milliseconds.
+  static const int hitInterval = 200;
+
+  /// How long the spikes stay up after the last strike, in seconds.
+  static const double raisedTime = 0.35;
+
   bool _showActiveSprite = false;
   double _activeTimer = 0.0;
 
@@ -20,14 +29,14 @@ class SpikeTrap extends GameDecoration with WithSensor<Player> {
     paint.filterQuality = FilterQuality.none;
     await _setSafeSprite();
 
-    sensor.setup(interval: 200);
+    sensor.setup(interval: hitInterval);
     sensor.onContactListener((player) {
-      _activeTimer = 0.35;
+      _activeTimer = raisedTime;
       if (!_showActiveSprite) {
         _showActiveSprite = true;
         _setActiveSprite();
       }
-      player.life.handleAttack(AttackOriginEnum.WORLD, 5, 'trap');
+      player.life.handleAttack(AttackOriginEnum.WORLD, damage, 'trap');
     });
 
     return super.onLoad();
