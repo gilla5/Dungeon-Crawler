@@ -695,14 +695,15 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         tileSize: level.mapTileSize,
         sensitivity: settings.joystickSensitivity,
         onLifeUpdate: (current, max) {
-          if (mounted) {
-            setState(() {
-              _currentLife = current;
-              _maxLife = max;
-            });
-          }
+          if (!isCurrent()) return;
+          setState(() {
+            _currentLife = current;
+            _maxLife = max;
+          });
         },
-        onDeath: _handleDeath,
+        onDeath: () {
+          if (isCurrent()) _handleDeath();
+        },
         weaponDamageBonus: _inventory.damageBonus,
         // The level the hero has as this attempt starts. Levels gained
         // during it reach the hero through [_awardXp].
