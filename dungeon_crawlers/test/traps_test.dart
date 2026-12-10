@@ -39,9 +39,36 @@ void main() {
     ('spike trap', (game) => game.query<SpikeTrap>().first),
     ('toxic trap', (game) => game.query<ToxicTrap>().first),
   ]) {
-    testWidgets('a $name costs 5 a hit for each trap the hero touches, at '
-        'most every 0.2 s, and shows itself gone off until 0.35 s after the '
-        'last', (tester) async {
+    testWidgets('a $name feels for the hero on its own tile and no further', (
+      tester,
+    ) async {
+      final game = await pumpGamePage(tester, levelIndex: _nightVault);
+      final trap = find(game);
+      await pumpFrames(tester, 2);
+
+      // Bonfire draws a decoration a little larger than asked, to hide the
+      // seams between tiles; the part that feels for the hero must not grow
+      // with it.
+      final tile = Rect.fromCenter(
+        center: trap.toAbsoluteRect().center,
+        width: 24,
+        height: 24,
+      );
+      final sensors = trap.children.query<ShapeHitbox>();
+      expect(sensors, hasLength(1));
+      final sensor = sensors.single.toAbsoluteRect();
+      // Positions are 32-bit floats; a thousandth of a pixel is well inside
+      // the half pixel the sensor used to reach past its tile.
+      expect(sensor.left, closeTo(tile.left, 1e-3));
+      expect(sensor.top, closeTo(tile.top, 1e-3));
+      expect(sensor.width, closeTo(24, 1e-3));
+      expect(sensor.height, closeTo(24, 1e-3));
+    });
+
+    testWidgets('a $name costs a hero squarely on it 5 a hit, at most every '
+        '0.2 s, and shows itself gone off until 0.35 s after the last', (
+      tester,
+    ) async {
       final game = await pumpGamePage(tester, levelIndex: _nightVault);
       for (final enemy in game.query<DungeonEnemy>().toList()) {
         enemy.removeFromParent();
@@ -51,15 +78,10 @@ void main() {
       final trap = find(game);
       await pumpFrames(tester, 2);
 
-      await placeHero(tester, game, trap.rectCollision.center.toVector2());
-      // The traps are laid a pixel wider than the grid, so a hero on one
-      // also touches those beside it, and each of them strikes.
+      await placeHero(tester, game, trap.toAbsoluteRect().center.toVector2());
       final body = hero.rectCollision;
-      final touching = [
-        ...game.query<SpikeTrap>(),
-        ...game.query<ToxicTrap>(),
-      ].where((t) => t.toAbsoluteRect().overlaps(body)).length;
-      expect(touching, greaterThanOrEqualTo(1));
+      expect(body.width, lessThan(24));
+      expect(body.height, lessThan(24));
 
       // About a second on the trap, a 16 ms frame at a time.
       final hits = <int>[];
@@ -74,7 +96,7 @@ void main() {
         }
       }
       expect(costs, isNotEmpty);
-      expect(costs, everyElement(closeTo(5.0 * touching, 1e-9)));
+      expect(costs, everyElement(closeTo(5.0, 1e-9)));
       for (var i = 1; i < hits.length; i++) {
         expect(hits[i] - hits[i - 1], greaterThanOrEqualTo(12));
       }

@@ -27,6 +27,17 @@ class SpikeTrap extends GameDecoration with WithSensor<Player> {
     paint.filterQuality = FilterQuality.none;
     await _setSafeSprite();
 
+    // Bonfire draws a decoration a little larger than asked, to hide the
+    // seams between tiles. The sensor gets the tile itself, so a hero on one
+    // trap is not also struck by the traps beside it.
+    add(
+      RectangleHitbox(
+        position: (size - Vector2.all(dungeonTileSize)) / 2,
+        size: Vector2.all(dungeonTileSize),
+        isSolid: true,
+        collisionType: CollisionType.passive,
+      ),
+    );
     sensor.setup(interval: hitInterval);
     sensor.onContactListener((player) {
       _activeTimer = raisedTime;
