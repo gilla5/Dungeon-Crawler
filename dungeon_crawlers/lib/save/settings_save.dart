@@ -122,5 +122,6 @@ abstract final class SettingsSave {
     return value.toDouble().clamp(min, max);
   }
 
-  static bool _flag(Object? value, bool normal) => value is bool ? value : normal;
+  static bool _flag(Object? value, bool normal) =>
+      value is bool ? value : normal;
 }

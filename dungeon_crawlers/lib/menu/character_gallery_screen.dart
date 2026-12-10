@@ -55,10 +55,7 @@ class CharacterGalleryScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          CharacterPortrait(
-                            character: character,
-                            size: 80,
-                          ),
+                          CharacterPortrait(character: character, size: 80),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(

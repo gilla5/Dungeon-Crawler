@@ -77,7 +77,9 @@ void main() {
 
   Rect rectOf(WidgetTester tester, String label) {
     return tester.getRect(
-      find.ancestor(of: find.text(label), matching: find.byType(SizedBox)).first,
+      find
+          .ancestor(of: find.text(label), matching: find.byType(SizedBox))
+          .first,
     );
   }
 
@@ -119,7 +121,9 @@ void main() {
       expect(find.text(_knightSummary), findsOneWidget);
     });
 
-    testWidgets('says so for another hero in the first dungeon', (tester) async {
+    testWidgets('says so for another hero in the first dungeon', (
+      tester,
+    ) async {
       await startAppAndRead(
         tester,
         _storeWith(const RunSave(heroId: 'blood_monster', dungeonIndex: 0)),
@@ -156,10 +160,7 @@ void main() {
       );
 
       expect(find.text('CONTINUE'), findsOneWidget);
-      expect(
-        find.text('Orc · The Molten Depths · LV 8'),
-        findsOneWidget,
-      );
+      expect(find.text('Orc · The Molten Depths · LV 8'), findsOneWidget);
     });
   });
 
@@ -255,7 +256,10 @@ void main() {
           );
           // An overflow would have been reported by now, and fails the test.
           expect(tester.takeException(), isNull);
-          expect(find.byType(ContinueButton), saved ? findsOneWidget : findsNothing);
+          expect(
+            find.byType(ContinueButton),
+            saved ? findsOneWidget : findsNothing,
+          );
 
           final screen = Offset.zero & size;
           final buttons = [
@@ -473,7 +477,11 @@ void main() {
       };
 
       /// Makes the screen [size] less [taken], which the system has.
-      void useScreenWith(WidgetTester tester, Size size, FakeViewPadding taken) {
+      void useScreenWith(
+        WidgetTester tester,
+        Size size,
+        FakeViewPadding taken,
+      ) {
         useScreen(tester, size);
         tester.view.padding = taken;
         tester.view.viewPadding = taken;
@@ -492,7 +500,8 @@ void main() {
 
       for (final size in [_landscape, const Size(800, 360)]) {
         for (final MapEntry(key: what, value: taken) in bars.entries) {
-          final where = '${size.width.toInt()}x${size.height.toInt()} with $what';
+          final where =
+              '${size.width.toInt()}x${size.height.toInt()} with $what';
 
           testWidgets('at $where, shows heroes to choose from and the whole '
               'button, and takes a tap on each', (tester) async {
@@ -563,7 +572,9 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('says which dungeon and shows the chosen hero', (tester) async {
+      testWidgets('says which dungeon and shows the chosen hero', (
+        tester,
+      ) async {
         useScreenWith(tester, _landscape, const FakeViewPadding(top: 24));
         await showSelection(tester, MemorySaveStore());
 

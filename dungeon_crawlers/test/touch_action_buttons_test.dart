@@ -29,10 +29,7 @@ void main() {
 
   Color fillOf(WidgetTester tester, String label) {
     final container = tester.widget<Container>(
-      find.descendant(
-        of: touchButton(label),
-        matching: find.byType(Container),
-      ),
+      find.descendant(of: touchButton(label), matching: find.byType(Container)),
     );
     return (container.decoration! as BoxDecoration).color!;
   }

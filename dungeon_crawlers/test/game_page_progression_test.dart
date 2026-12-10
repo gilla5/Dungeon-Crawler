@@ -210,10 +210,7 @@ void main() {
       expect(crawler.isDead, isTrue);
       await pumpFrames(tester, 2);
 
-      expect(
-        progressOf(tester).snapshot(),
-        const ProgressSnapshot(xp: 10),
-      );
+      expect(progressOf(tester).snapshot(), const ProgressSnapshot(xp: 10));
       expect(xpBarFill(tester), closeTo(10 / 50, 1e-9));
       expect(find.text('LV 1'), findsOneWidget);
       expect(find.text('Blood Crawler defeated'), findsOneWidget);
@@ -639,7 +636,11 @@ void main() {
       expect(progress.snapshot(), const ProgressSnapshot());
 
       await runFrames(tester, 12);
-      for (var i = 0; i < 200 && find.text('YOU DIED').evaluate().isEmpty; i++) {
+      for (
+        var i = 0;
+        i < 200 && find.text('YOU DIED').evaluate().isEmpty;
+        i++
+      ) {
         await pumpFrames(tester);
       }
       expect(find.text('YOU DIED'), findsOneWidget);
@@ -823,9 +824,9 @@ void main() {
       final progress = progressOf(tester);
 
       // The Night Vault's three brutes are worth 105: level 2, 55 over.
-      final brutes = enemiesOf(
-        game,
-      ).where((enemy) => enemy.type == orcBrute).toList();
+      final brutes = enemiesOf(game)
+          .where((enemy) => enemy.type == orcBrute)
+          .toList();
       expect(brutes, hasLength(3));
       brutes.forEach(kill);
       heroOf(game).life.handleAttack(AttackOriginEnum.WORLD, 40, 'test');
@@ -914,9 +915,7 @@ void main() {
       await pumpGamePage(
         tester,
         character: longest,
-        startingProgress: const ProgressSnapshot(
-          level: HeroProgress.maxLevel,
-        ),
+        startingProgress: const ProgressSnapshot(level: HeroProgress.maxLevel),
       );
 
       final panel = tester.getRect(
@@ -1024,7 +1023,9 @@ void main() {
           'the quit button': tester.getRect(
             find.byTooltip('Quit to main menu'),
           ),
-          'the settings button': tester.getRect(find.byTooltip('Game Settings')),
+          'the settings button': tester.getRect(
+            find.byTooltip('Game Settings'),
+          ),
           'the inventory button': tester.getRect(find.byTooltip('Inventory')),
           'the level name': tester.getRect(find.text('The Molten Depths')),
           'the boss bar': boxAround(find.text('FORGE WARDEN')),
@@ -1088,7 +1089,8 @@ void main() {
         expect(
           message.overlaps(others['the boss bar']!),
           isFalse,
-          reason: 'the message at $message covers the boss bar at '
+          reason:
+              'the message at $message covers the boss bar at '
               '${others['the boss bar']}',
         );
         expect(tester.takeException(), isNull);

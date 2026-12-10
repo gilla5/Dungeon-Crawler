@@ -136,7 +136,12 @@ void main() {
       expect(_without('hero'), isNull);
       expect(_read({'hero': null}), isNull);
       expect(_read({'hero': 3}), isNull);
-      expect(_read({'hero': ['orc']}), isNull);
+      expect(
+        _read({
+          'hero': ['orc'],
+        }),
+        isNull,
+      );
     });
 
     test('a save for a hero there is not', () {

@@ -277,7 +277,10 @@ void main() {
   group('the boss', () {
     /// Stands the hero in the forge room close to the boss and runs the
     /// game until the fight is on.
-    Future<DungeonBoss> startFight(WidgetTester tester, BonfireGame game) async {
+    Future<DungeonBoss> startFight(
+      WidgetTester tester,
+      BonfireGame game,
+    ) async {
       final boss = bossOf(game);
       await placeHero(
         tester,
@@ -479,9 +482,7 @@ void main() {
       hero.execAttack();
       expect(audio.played.last.volume, closeTo(0.64, 1e-9));
 
-      settings.update(
-        settings.value.copyWith(masterVolume: 1, sfxVolume: 0.5),
-      );
+      settings.update(settings.value.copyWith(masterVolume: 1, sfxVolume: 0.5));
       expect(audio.ambience, 0.35);
       await runFrames(tester, _cooldownFrames);
       hero.execAttack();
@@ -553,7 +554,9 @@ void main() {
     /// The state of the app outlives a test.
     void comeBackWhenDone(WidgetTester tester) {
       addTearDown(() {
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
       });
     }
 

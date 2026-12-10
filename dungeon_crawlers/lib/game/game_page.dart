@@ -586,7 +586,10 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
               Navigator.of(context).pop();
               _quitToMenuWithoutConfirm();
             },
-            child: const Text('MAIN MENU', style: TextStyle(color: Colors.white70)),
+            child: const Text(
+              'MAIN MENU',
+              style: TextStyle(color: Colors.white70),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(

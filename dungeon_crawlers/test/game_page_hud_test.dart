@@ -58,8 +58,10 @@ void main() {
           .colorFilter;
     }
 
-    ColorFilter blackAt(double alpha) =>
-        ColorFilter.mode(Colors.black.withValues(alpha: alpha), BlendMode.darken);
+    ColorFilter blackAt(double alpha) => ColorFilter.mode(
+      Colors.black.withValues(alpha: alpha),
+      BlendMode.darken,
+    );
 
     for (final (brightness, alpha) in const [
       (1.0, 0.0),

@@ -21,7 +21,10 @@ void main() {
   /// What the HUD's attack line says.
   String? attackShown(WidgetTester tester) {
     final text = tester.widget<Text>(
-      find.descendant(of: find.byType(AttackLabel), matching: find.byType(Text)),
+      find.descendant(
+        of: find.byType(AttackLabel),
+        matching: find.byType(Text),
+      ),
     );
     return text.data;
   }
@@ -40,7 +43,11 @@ void main() {
 
   /// Stands the hero on the first [item] lying in the level and runs the
   /// game until it has been picked up.
-  Future<void> pickUp(WidgetTester tester, BonfireGame game, GameItem item) async {
+  Future<void> pickUp(
+    WidgetTester tester,
+    BonfireGame game,
+    GameItem item,
+  ) async {
     final pickup = game.query<ItemPickup>().firstWhere((p) => p.item == item);
     await placeHero(tester, game, pickup.rectCollision.center.toVector2());
     for (var i = 0; i < 60 && pickup.isMounted; i++) {
@@ -101,7 +108,10 @@ void main() {
     expect(find.text('${healthPotion.name} ×0'), findsOneWidget);
     expect(find.text('Health: 80/100'), findsOneWidget);
     final use = tester.widget<ElevatedButton>(
-      find.ancestor(of: find.text('USE'), matching: find.byType(ElevatedButton)),
+      find.ancestor(
+        of: find.text('USE'),
+        matching: find.byType(ElevatedButton),
+      ),
     );
     expect(use.onPressed, isNull);
 

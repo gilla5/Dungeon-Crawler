@@ -330,12 +330,16 @@ void main() {
       // No sooner than due, plus the warning.
       expect(
         slams.first,
-        greaterThanOrEqualTo(_type.firstSlamDelay + _type.slamWarningTime - 0.05),
+        greaterThanOrEqualTo(
+          _type.firstSlamDelay + _type.slamWarningTime - 0.05,
+        ),
       );
       for (var i = 1; i < slams.length; i++) {
         expect(
           slams[i] - slams[i - 1],
-          greaterThanOrEqualTo(_type.slamCooldown + _type.slamWarningTime - 0.05),
+          greaterThanOrEqualTo(
+            _type.slamCooldown + _type.slamWarningTime - 0.05,
+          ),
         );
       }
       // The same every time: nothing in it is random.
@@ -514,11 +518,7 @@ void main() {
       runUntil(brain, BossState.recover, distance: 50);
 
       brain.hurt(0.4);
-      final (time, _) = runUntil(
-        brain,
-        BossState.slamWarning,
-        distance: 50,
-      );
+      final (time, _) = runUntil(brain, BossState.slamWarning, distance: 50);
 
       expect(time, lessThan(_type.slamCooldown - 0.5));
       expect(time, greaterThanOrEqualTo(_type.enragedSlamCooldown - 0.05));

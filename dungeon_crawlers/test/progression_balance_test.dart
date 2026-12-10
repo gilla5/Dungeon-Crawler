@@ -59,9 +59,12 @@ void main() {
       expect(HeroProgress.levelFor(firstFive), 2);
     });
 
-    test('is 3 at the end of The Night Vault for one who fought everything', () {
-      expect(HeroProgress.levelFor(vault), 3);
-    });
+    test(
+      'is 3 at the end of The Night Vault for one who fought everything',
+      () {
+        expect(HeroProgress.levelFor(vault), 3);
+      },
+    );
 
     test('is 4 at the Forge Warden for one who fought everything', () {
       expect(HeroProgress.levelFor(onArrival), arrivalLevel);
@@ -125,7 +128,10 @@ void main() {
         'Blade', () {
       final bonus = HeroProgress.damageBonusAt(arrivalLevel);
 
-      expect(HeroCombat.attackDamage(attackStat: knight, levelBonus: bonus), 31);
+      expect(
+        HeroCombat.attackDamage(attackStat: knight, levelBonus: bonus),
+        31,
+      );
       expect(
         HeroCombat.attackDamage(
           attackStat: knight,
@@ -237,7 +243,11 @@ void main() {
         expect(time, greaterThan(6.5), reason: 'attack $stat');
         expect(taken, cost, reason: 'attack $stat');
         expect(taken, lessThan(life), reason: 'attack $stat');
-        expect(taken, greaterThanOrEqualTo(life * 0.65), reason: 'attack $stat');
+        expect(
+          taken,
+          greaterThanOrEqualTo(life * 0.65),
+          reason: 'attack $stat',
+        );
       }
     });
 
@@ -276,7 +286,10 @@ void main() {
     test('a level gained in the middle of the fight is 10 life: half of one '
         'of the boss\'s strikes, not a way out', () {
       expect(HeroProgress.lifePerLevel, 10);
-      expect(HeroProgress.lifePerLevel, lessThanOrEqualTo(forgeWarden.damage / 2));
+      expect(
+        HeroProgress.lifePerLevel,
+        lessThanOrEqualTo(forgeWarden.damage / 2),
+      );
     });
   });
 }

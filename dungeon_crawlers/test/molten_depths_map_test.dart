@@ -21,7 +21,9 @@ int _tileId(Tile tile) =>
     (tile.sprite!.position.y * 8 + tile.sprite!.position.x).toInt();
 
 void main() {
-  testWidgets('Molten Depths map creates its vents, exit and pickups', (tester) async {
+  testWidgets('Molten Depths map creates its vents, exit and pickups', (
+    tester,
+  ) async {
     final data = await tester.runAsync(
       () => SpritefusionWorldBuilder(
         WorldMapReader.fromAsset<SpritefusionMap>(moltenDepthsMapAsset),
@@ -38,9 +40,8 @@ void main() {
     final vents = components.whereType<VentHazard>().toList();
     expect(vents, hasLength(36));
     // Neighbouring columns of the vent hall erupt half a cycle apart.
-    double offsetAt(int tileX) => vents
-        .firstWhere((v) => (v.center.x / 24).floor() == tileX)
-        .phaseOffset;
+    double offsetAt(int tileX) =>
+        vents.firstWhere((v) => (v.center.x / 24).floor() == tileX).phaseOffset;
     expect((offsetAt(12) - offsetAt(16)).abs(), VentHazard.cycleTime / 2);
     expect(offsetAt(12), offsetAt(20));
 
@@ -66,7 +67,9 @@ void main() {
     );
   });
 
-  testWidgets('Molten Depths wall torches and banners do not block', (tester) async {
+  testWidgets('Molten Depths wall torches and banners do not block', (
+    tester,
+  ) async {
     final data = await tester.runAsync(
       () => SpritefusionWorldBuilder(
         WorldMapReader.fromAsset<SpritefusionMap>(moltenDepthsMapAsset),

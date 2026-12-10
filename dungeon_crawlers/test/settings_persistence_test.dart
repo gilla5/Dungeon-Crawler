@@ -80,27 +80,30 @@ void main() {
   }
 
   group('the settings controller', () {
-    test('writes a changed setting, and the app has it when next started', () async {
-      controller.update(
-        controller.value.copyWith(
-          brightness: 0.9,
-          cameraZoom: 1.3,
-          showFps: true,
-          visualPreset: 'Moody Dark',
-        ),
-      );
-      await gameSaves.flush();
+    test(
+      'writes a changed setting, and the app has it when next started',
+      () async {
+        controller.update(
+          controller.value.copyWith(
+            brightness: 0.9,
+            cameraZoom: 1.3,
+            showFps: true,
+            visualPreset: 'Moody Dark',
+          ),
+        );
+        await gameSaves.flush();
 
-      final restarted = await afterRestart();
+        final restarted = await afterRestart();
 
-      expect(restarted.brightness, 0.9);
-      expect(restarted.cameraZoom, 1.3);
-      expect(restarted.showFps, isTrue);
-      expect(restarted.visualPreset, 'Moody Dark');
-      // What was not changed is as it was.
-      expect(restarted.masterVolume, 0.8);
-      expect(restarted.showHints, isTrue);
-    });
+        expect(restarted.brightness, 0.9);
+        expect(restarted.cameraZoom, 1.3);
+        expect(restarted.showFps, isTrue);
+        expect(restarted.visualPreset, 'Moody Dark');
+        // What was not changed is as it was.
+        expect(restarted.masterVolume, 0.8);
+        expect(restarted.showHints, isTrue);
+      },
+    );
 
     test('writes RESET TO DEFAULTS, so the app starts with the defaults and '
         'not with what was set before', () async {
@@ -138,40 +141,49 @@ void main() {
       expect(restarted.visualPreset, 'Normal');
     });
 
-    test('starts with the defaults when what was saved cannot be read', () async {
-      final restarted = await afterRestart(
-        MemorySaveStore({GameSaves.settingsKey: '{"version": 1, "bright'}),
-      );
+    test(
+      'starts with the defaults when what was saved cannot be read',
+      () async {
+        final restarted = await afterRestart(
+          MemorySaveStore({GameSaves.settingsKey: '{"version": 1, "bright'}),
+        );
 
-      expect(restarted.brightness, 0.6);
-      expect(restarted.showVirtualJoystick, isTrue);
-    });
+        expect(restarted.brightness, 0.6);
+        expect(restarted.showVirtualJoystick, isTrue);
+      },
+    );
 
-    test('starts with a damaged setting put right and the rest as saved', () async {
-      final restarted = await afterRestart(
-        MemorySaveStore({
-          GameSaves.settingsKey:
-              '{"version": 1, "brightness": 0, "cameraZoom": 99, '
-              '"visualPreset": "neon", "showHints": false}',
-        }),
-      );
+    test(
+      'starts with a damaged setting put right and the rest as saved',
+      () async {
+        final restarted = await afterRestart(
+          MemorySaveStore({
+            GameSaves.settingsKey:
+                '{"version": 1, "brightness": 0, "cameraZoom": 99, '
+                '"visualPreset": "neon", "showHints": false}',
+          }),
+        );
 
-      expect(restarted.brightness, 0.1);
-      expect(restarted.cameraZoom, 1.5);
-      expect(restarted.visualPreset, 'Normal');
-      expect(restarted.showHints, isFalse);
-    });
+        expect(restarted.brightness, 0.1);
+        expect(restarted.cameraZoom, 1.5);
+        expect(restarted.visualPreset, 'Normal');
+        expect(restarted.showHints, isFalse);
+      },
+    );
 
-    test('does not write when it loads: what it found is what is stored', () async {
-      controller.update(const GameSettings(brightness: 0.9));
-      await gameSaves.flush();
-      final before = store.writes;
+    test(
+      'does not write when it loads: what it found is what is stored',
+      () async {
+        controller.update(const GameSettings(brightness: 0.9));
+        await gameSaves.flush();
+        final before = store.writes;
 
-      await afterRestart();
-      await gameSaves.flush();
+        await afterRestart();
+        await gameSaves.flush();
 
-      expect(store.writes, before);
-    });
+        expect(store.writes, before);
+      },
+    );
 
     test('tells its listeners what it loaded', () async {
       controller.update(const GameSettings(showFps: true));
@@ -256,20 +268,23 @@ void main() {
         expect(slow.writes, 0, reason: 'what it found is what is stored');
       });
 
-      test('does not lose them to the first setting changed afterwards', () async {
-        await slow.answer();
+      test(
+        'does not lose them to the first setting changed afterwards',
+        () async {
+          await slow.answer();
 
-        // As SAVE & CLOSE does: what the dialog showed, with one change.
-        restarted.update(restarted.value.copyWith(showFps: true));
-        await gameSaves.flush();
+          // As SAVE & CLOSE does: what the dialog showed, with one change.
+          restarted.update(restarted.value.copyWith(showFps: true));
+          await gameSaves.flush();
 
-        final stored = SettingsSave.decode(slow.data[GameSaves.settingsKey])!;
-        expect(stored.showFps, isTrue);
-        expect(stored.brightness, 0.9);
-        expect(stored.cameraZoom, 1.3);
-        expect(stored.visualPreset, 'Moody Dark');
-        expect(stored.showHints, isFalse);
-      });
+          final stored = SettingsSave.decode(slow.data[GameSaves.settingsKey])!;
+          expect(stored.showFps, isTrue);
+          expect(stored.brightness, 0.9);
+          expect(stored.cameraZoom, 1.3);
+          expect(stored.visualPreset, 'Moody Dark');
+          expect(stored.showHints, isFalse);
+        },
+      );
 
       test('keeps a setting changed before the store answered: that is the '
           'newer', () async {
@@ -284,14 +299,17 @@ void main() {
         expect(stored.brightness, 0.3);
       });
 
-      test('keeps the defaults it was reset to before the store answered', () async {
-        restarted.resetToDefaults();
+      test(
+        'keeps the defaults it was reset to before the store answered',
+        () async {
+          restarted.resetToDefaults();
 
-        await slow.answer();
+          await slow.answer();
 
-        expect(restarted.value.brightness, 0.6);
-        expect(restarted.value.showHints, isTrue);
-      });
+          expect(restarted.value.brightness, 0.6);
+          expect(restarted.value.showHints, isTrue);
+        },
+      );
     });
 
     test('by default gives up on the store soon enough to start the game', () {
@@ -438,15 +456,12 @@ void main() {
         (SettingsSave.minCameraZoom, SettingsSave.maxCameraZoom),
       ]);
       // Still on DISPLAY: the looks on offer are the looks a save may name.
-      expect(
-        [
-          for (final chip in tester.widgetList<ChoiceChip>(
-            find.byType(ChoiceChip),
-          ))
-            (chip.label as Text).data,
-        ],
-        SettingsSave.visualPresets.values,
-      );
+      expect([
+        for (final chip in tester.widgetList<ChoiceChip>(
+          find.byType(ChoiceChip),
+        ))
+          (chip.label as Text).data,
+      ], SettingsSave.visualPresets.values);
       expect(await slidersOf('AUDIO'), [
         (SettingsSave.minVolume, SettingsSave.maxVolume),
         (SettingsSave.minVolume, SettingsSave.maxVolume),

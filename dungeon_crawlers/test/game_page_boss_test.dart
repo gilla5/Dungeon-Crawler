@@ -251,8 +251,8 @@ void main() {
       var exits = 0;
       final game = await pumpGamePage(tester);
       final exit = LevelExit(
-        position: heroOf(game).rectCollision.center.toVector2() -
-            Vector2.all(12),
+        position:
+            heroOf(game).rectCollision.center.toVector2() - Vector2.all(12),
         onExit: () => exits++,
         isLocked: () => true,
         onLocked: () => notices++,
@@ -405,7 +405,9 @@ void main() {
           'the quit button': tester.getRect(
             find.byTooltip('Quit to main menu'),
           ),
-          'the settings button': tester.getRect(find.byTooltip('Game Settings')),
+          'the settings button': tester.getRect(
+            find.byTooltip('Game Settings'),
+          ),
           'the inventory button': tester.getRect(find.byTooltip('Inventory')),
           'the level name': tester.getRect(find.text('The Molten Depths')),
           'the health panel': boxAround(find.byIcon(Icons.favorite_rounded)),
@@ -598,10 +600,7 @@ void main() {
       final ring = rings(game).single;
       expect(ring.radius, forgeWarden.slamRadius);
       expect(ring.hasLanded, isFalse);
-      expect(
-        ring.absoluteCenter.distanceTo(boss.bodyCentre),
-        lessThan(0.01),
-      );
+      expect(ring.absoluteCenter.distanceTo(boss.bodyCentre), lessThan(0.01));
       expect(boss.paint.colorFilter, isNotNull);
 
       // Most of the way through the warning nothing has happened yet.
@@ -625,10 +624,7 @@ void main() {
       // The burst fades and takes the ring with it; the shake ends.
       await pumpFrames(tester, 40);
       expect(rings(game), isEmpty);
-      expect(
-        game.camera.viewfinder.children.whereType<CameraShake>(),
-        isEmpty,
-      );
+      expect(game.camera.viewfinder.children.whereType<CameraShake>(), isEmpty);
       expect(hero.life.value, before - forgeWarden.slamDamage, reason: 'once');
     });
 
@@ -641,9 +637,11 @@ void main() {
 
       // The hero is on its left: walk on that way, out of the ring.
       walk(game, JoystickMoveDirectional.MOVE_LEFT);
-      for (var i = 0;
-          i < 60 && distanceToBoss(game) < forgeWarden.slamRadius + 12;
-          i++) {
+      for (
+        var i = 0;
+        i < 60 && distanceToBoss(game) < forgeWarden.slamRadius + 12;
+        i++
+      ) {
         await pumpFrames(tester);
       }
       walk(game, JoystickMoveDirectional.IDLE);
@@ -875,10 +873,7 @@ void main() {
 
       // A step back, out of the room and not out of the strike's reach.
       await placeHero(tester, game, Vector2(768, _boss.arena.bottom + 4));
-      expect(
-        _boss.arena.holds(768, hero.rectCollision.center.dy),
-        isFalse,
-      );
+      expect(_boss.arena.holds(768, hero.rectCollision.center.dy), isFalse);
       expect(boss.brain.state, BossState.windUp, reason: 'not called off');
       await runUntil(tester, boss, BossState.strike, frames: 60);
       expect(hero.life.value, 100 - forgeWarden.damage);
@@ -890,9 +885,11 @@ void main() {
       await runUntil(tester, boss, BossState.chase, frames: 120);
       var last = boss.bodyCentre;
       var longestStep = 0.0;
-      for (var i = 0;
-          i < 300 && boss.bodyCentre.y > _holdBackLine + 0.01;
-          i++) {
+      for (
+        var i = 0;
+        i < 300 && boss.bodyCentre.y > _holdBackLine + 0.01;
+        i++
+      ) {
         await pumpFrames(tester);
         final now = boss.bodyCentre;
         expect(now.y, lessThanOrEqualTo(last.y + 0.01), reason: 'frame $i');

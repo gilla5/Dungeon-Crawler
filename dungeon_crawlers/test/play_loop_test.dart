@@ -69,7 +69,11 @@ void main() {
 
     // Leave the hero with less life than one of the sentry's strikes, so
     // that it is the enemy's blow, and nothing else, that kills.
-    hero.life.handleAttack(AttackOriginEnum.WORLD, 100 - vaultSentry.damage / 2, 'test');
+    hero.life.handleAttack(
+      AttackOriginEnum.WORLD,
+      100 - vaultSentry.damage / 2,
+      'test',
+    );
     await runFrames(tester, 5);
     expect(hero.isDead, isFalse);
     expect(find.text('YOU DIED'), findsNothing);
@@ -153,7 +157,11 @@ void main() {
     expect(find.text('VICTORY'), findsNothing, reason: 'not until the exit');
 
     // Walk onto the open exit.
-    await placeHero(tester, depths, exits.first.rectCollision.center.toVector2());
+    await placeHero(
+      tester,
+      depths,
+      exits.first.rectCollision.center.toVector2(),
+    );
     await runFrames(tester, 30);
     expect(find.text('VICTORY'), findsOneWidget);
     expect(depths.paused, isTrue);

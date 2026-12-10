@@ -21,18 +21,21 @@ void main() {
   }
 
   group('what a save calls things', () {
-    test('the heroes: these ids are in players\' saves and must not change', () {
-      expect(
-        {for (final hero in playableCharacters) hero.name: hero.id},
-        {
-          'Dark Knight': 'dark_knight',
-          'Soldier': 'soldier',
-          'Orc': 'orc',
-          'Demon': 'demon',
-          'Blood Monster': 'blood_monster',
-        },
-      );
-    });
+    test(
+      'the heroes: these ids are in players\' saves and must not change',
+      () {
+        expect(
+          {for (final hero in playableCharacters) hero.name: hero.id},
+          {
+            'Dark Knight': 'dark_knight',
+            'Soldier': 'soldier',
+            'Orc': 'orc',
+            'Demon': 'demon',
+            'Blood Monster': 'blood_monster',
+          },
+        );
+      },
+    );
 
     test('the items: these ids are in players\' saves and must not change', () {
       expect(healthPotion.id, 'health_potion');

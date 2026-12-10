@@ -314,9 +314,7 @@ void main() {
     });
 
     testWidgets('being listened for leaves the keyboard moving the hero as '
-        'before', (
-      tester,
-    ) async {
+        'before', (tester) async {
       final game = await pumpGamePage(tester);
       final hero = heroOf(game);
       final start = hero.position.x;
@@ -640,7 +638,7 @@ void main() {
       for (final other in others.entries) {
         expect(
           whole.contains(other.value.topLeft) &&
-              whole.contains(other.value.bottomRight) ||
+                  whole.contains(other.value.bottomRight) ||
               other.key == 'the joystick',
           isTrue,
           reason: '${other.key} at ${other.value} is off the screen',
@@ -666,7 +664,12 @@ void main() {
       await pause(tester);
 
       final whole = Offset.zero & screen;
-      for (final label in const ['PAUSED', 'RESUME', 'SETTINGS', 'QUIT TO MENU']) {
+      for (final label in const [
+        'PAUSED',
+        'RESUME',
+        'SETTINGS',
+        'QUIT TO MENU',
+      ]) {
         final box = tester.getRect(find.text(label));
         expect(whole.contains(box.topLeft), isTrue, reason: '$label at $box');
         expect(

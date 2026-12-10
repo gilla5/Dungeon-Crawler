@@ -61,7 +61,8 @@ class PlayableCharacter {
 const darkKnightCharacter = PlayableCharacter(
   id: 'dark_knight',
   name: 'Dark Knight',
-  description: 'A matte black plate warrior with a crimson crest and master swordcraft.',
+  description:
+      'A matte black plate warrior with a crimson crest and master swordcraft.',
   idleAsset: 'knight/idle.png',
   walkAsset: 'knight/walk.png',
   runAsset: 'knight/run.png',

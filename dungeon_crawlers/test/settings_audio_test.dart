@@ -309,7 +309,9 @@ void main() {
       tester,
     ) async {
       addTearDown(() {
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
       });
       final audio = useRecordingAudio(tester);
       gameSounds.startAmbience(page);
@@ -342,20 +344,16 @@ void main() {
       now(AppLifecycleState.resumed);
       expect(audio.ambienceHeard, isTrue);
 
-      expect(audio.orders, [
-        'loop 0.28',
-        'pause',
-        'resume',
-        'pause',
-        'resume',
-      ]);
+      expect(audio.orders, ['loop 0.28', 'pause', 'resume', 'pause', 'resume']);
     });
 
     testWidgets('a SoundLifecycle that has gone no longer listens', (
       tester,
     ) async {
       addTearDown(() {
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
       });
       final audio = useRecordingAudio(tester);
       await tester.pumpWidget(const SoundLifecycle(child: SizedBox()));

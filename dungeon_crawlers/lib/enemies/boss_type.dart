@@ -264,8 +264,5 @@ const forgeWarden = BossType(
     standOff: 96,
   ),
   // Either side of the entrance, behind a hero who has come in to fight.
-  summons: [
-    EnemySpawn(bloodCrawler, 27, 15),
-    EnemySpawn(bloodCrawler, 36, 15),
-  ],
+  summons: [EnemySpawn(bloodCrawler, 27, 15), EnemySpawn(bloodCrawler, 36, 15)],
 );

@@ -274,7 +274,11 @@ void main() {
     ];
 
     for (final source in sources) {
-      expect(() => SettingsSave.decode(source), returnsNormally, reason: source);
+      expect(
+        () => SettingsSave.decode(source),
+        returnsNormally,
+        reason: source,
+      );
     }
   });
 

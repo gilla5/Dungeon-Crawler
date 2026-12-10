@@ -278,7 +278,10 @@ void main() {
   group('the enemy types', () {
     test('there are at least three, with different names and sheets', () {
       expect(enemyTypes.length, greaterThanOrEqualTo(3));
-      expect(enemyTypes.map((t) => t.name).toSet(), hasLength(enemyTypes.length));
+      expect(
+        enemyTypes.map((t) => t.name).toSet(),
+        hasLength(enemyTypes.length),
+      );
       expect(
         enemyTypes.map((t) => t.idleAsset).toSet(),
         hasLength(enemyTypes.length),

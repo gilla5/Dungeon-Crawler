@@ -99,10 +99,6 @@ class SlamEffect extends GameComponent {
     _edge
       ..color = const Color(0xFFFFFFFF).withValues(alpha: fade)
       ..strokeWidth = 2 + 6 * fade;
-    canvas.drawCircle(
-      middle,
-      radius * (1 + (_burstSpread - 1) * along),
-      _edge,
-    );
+    canvas.drawCircle(middle, radius * (1 + (_burstSpread - 1) * along), _edge);
   }
 }

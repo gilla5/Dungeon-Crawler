@@ -450,10 +450,7 @@ class DungeonBoss extends SimpleEnemy with WithCollision {
       gameRef.add(
         DungeonEnemy(
           type: spawn.type,
-          bodyCentre: Vector2(
-            spawn.centreX(tileSize),
-            spawn.centreY(tileSize),
-          ),
+          bodyCentre: Vector2(spawn.centreX(tileSize), spawn.centreY(tileSize)),
           tileSize: tileSize,
           onDefeated: onMinionDefeated,
           onPickup: onPickup,

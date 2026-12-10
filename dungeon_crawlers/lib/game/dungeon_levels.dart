@@ -18,13 +18,12 @@ String runSummary(RunCheckpoint run) {
 
 /// Builds a level's [WorldMap], wired to what the game page does when the
 /// hero leaves it, picks something up, or meets its locked exit.
-typedef DungeonMapBuilder =
-    WorldMap Function({
-      required VoidCallback onExit,
-      required void Function(GameItem item) onPickup,
-      bool Function()? isExitLocked,
-      VoidCallback? onExitLocked,
-    });
+typedef DungeonMapBuilder = WorldMap Function({
+  required VoidCallback onExit,
+  required void Function(GameItem item) onPickup,
+  bool Function()? isExitLocked,
+  VoidCallback? onExitLocked,
+});
 
 /// One playable level: how the dungeon choice shows it, and what the game
 /// needs to build it.

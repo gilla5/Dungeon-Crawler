@@ -34,7 +34,10 @@ void main() {
         'of a run', () {
       expect(HeroProgress.totalXpFor(1), 0);
       expect(
-        [for (var level = 2; level <= 8; level++) HeroProgress.totalXpFor(level)],
+        [
+          for (var level = 2; level <= 8; level++)
+            HeroProgress.totalXpFor(level),
+        ],
         [50, 150, 300, 500, 750, 1050, 1400],
       );
     });
@@ -70,7 +73,10 @@ void main() {
   group('what a level is worth', () {
     test('10 life each: 100 at level 1 and 170 at level 8', () {
       expect(
-        [for (var level = 1; level <= 8; level++) HeroProgress.maxLifeAt(level)],
+        [
+          for (var level = 1; level <= 8; level++)
+            HeroProgress.maxLifeAt(level),
+        ],
         [100, 110, 120, 130, 140, 150, 160, 170],
       );
     });
@@ -181,17 +187,20 @@ void main() {
   });
 
   group('the highest level', () {
-    test('is where an award that would go past it stops, with nothing over', () {
-      final progress = HeroProgress();
+    test(
+      'is where an award that would go past it stops, with nothing over',
+      () {
+        final progress = HeroProgress();
 
-      expect(progress.gainXp(1000000), 7);
+        expect(progress.gainXp(1000000), 7);
 
-      expect(progress.level, 8);
-      expect(progress.isMaxLevel, isTrue);
-      expect(progress.xp, 0);
-      expect(progress.xpForNextLevel, 0);
-      expect(progress.fraction, 1);
-    });
+        expect(progress.level, 8);
+        expect(progress.isMaxLevel, isTrue);
+        expect(progress.xp, 0);
+        expect(progress.xpForNextLevel, 0);
+        expect(progress.fraction, 1);
+      },
+    );
 
     test('is reached by exactly the experience the curve adds up to', () {
       final short = HeroProgress()..gainXp(1399);

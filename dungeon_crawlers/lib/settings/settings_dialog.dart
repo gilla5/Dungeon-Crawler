@@ -103,9 +103,18 @@ class _SettingsDialogState extends State<SettingsDialog>
               ),
               tabs: const [
                 Tab(icon: Icon(Icons.tune_rounded, size: 18), text: 'CONTROLS'),
-                Tab(icon: Icon(Icons.wb_sunny_outlined, size: 18), text: 'DISPLAY'),
-                Tab(icon: Icon(Icons.volume_up_outlined, size: 18), text: 'AUDIO'),
-                Tab(icon: Icon(Icons.sports_esports_outlined, size: 18), text: 'GAMEPLAY'),
+                Tab(
+                  icon: Icon(Icons.wb_sunny_outlined, size: 18),
+                  text: 'DISPLAY',
+                ),
+                Tab(
+                  icon: Icon(Icons.volume_up_outlined, size: 18),
+                  text: 'AUDIO',
+                ),
+                Tab(
+                  icon: Icon(Icons.sports_esports_outlined, size: 18),
+                  text: 'GAMEPLAY',
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -130,7 +139,11 @@ class _SettingsDialogState extends State<SettingsDialog>
               children: [
                 TextButton.icon(
                   onPressed: _resetDefaults,
-                  icon: const Icon(Icons.restart_alt_rounded, color: Colors.white54, size: 18),
+                  icon: const Icon(
+                    Icons.restart_alt_rounded,
+                    color: Colors.white54,
+                    size: 18,
+                  ),
                   label: const Text(
                     'RESET',
                     style: TextStyle(color: Colors.white54, fontSize: 11),
@@ -146,7 +159,10 @@ class _SettingsDialogState extends State<SettingsDialog>
                     ),
                   ),
                   onPressed: _applyAndSave,
-                  child: const Text('SAVE & CLOSE', style: TextStyle(fontSize: 12)),
+                  child: const Text(
+                    'SAVE & CLOSE',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
               ],
             ),
@@ -167,20 +183,30 @@ class _SettingsDialogState extends State<SettingsDialog>
           min: SettingsSave.minJoystickSensitivity,
           max: SettingsSave.maxJoystickSensitivity,
           divisions: 15,
-          valueLabel: '${_workingSettings.joystickSensitivity.toStringAsFixed(1)}x',
+          valueLabel:
+              '${_workingSettings.joystickSensitivity.toStringAsFixed(1)}x',
           onChanged: (val) {
             setState(() {
-              _workingSettings = _workingSettings.copyWith(joystickSensitivity: val);
+              _workingSettings = _workingSettings.copyWith(
+                joystickSensitivity: val,
+              );
             });
           },
         ),
         const Divider(color: Colors.white12, height: 20),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.touch_app_outlined, color: GameColors.gold),
+          secondary: const Icon(
+            Icons.touch_app_outlined,
+            color: GameColors.gold,
+          ),
           title: const Text(
             'ON-SCREEN CONTROLS',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
           ),
           subtitle: const Text(
             'Show the joystick and the attack and defend buttons',
@@ -190,7 +216,9 @@ class _SettingsDialogState extends State<SettingsDialog>
           value: _workingSettings.showVirtualJoystick,
           onChanged: (val) {
             setState(() {
-              _workingSettings = _workingSettings.copyWith(showVirtualJoystick: val);
+              _workingSettings = _workingSettings.copyWith(
+                showVirtualJoystick: val,
+              );
             });
           },
         ),
@@ -235,7 +263,11 @@ class _SettingsDialogState extends State<SettingsDialog>
         const Divider(color: Colors.white12, height: 20),
         const Text(
           'VISUAL STYLE PRESET',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 13,
+          ),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -256,7 +288,9 @@ class _SettingsDialogState extends State<SettingsDialog>
               onSelected: (selected) {
                 if (selected) {
                   setState(() {
-                    _workingSettings = _workingSettings.copyWith(visualPreset: preset);
+                    _workingSettings = _workingSettings.copyWith(
+                      visualPreset: preset,
+                    );
                   });
                 }
               },
@@ -328,10 +362,17 @@ class _SettingsDialogState extends State<SettingsDialog>
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.lightbulb_outline_rounded, color: GameColors.gold),
+          secondary: const Icon(
+            Icons.lightbulb_outline_rounded,
+            color: GameColors.gold,
+          ),
           title: const Text(
             'SHOW HINTS & TIPS',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
           ),
           subtitle: const Text(
             'Display helpful controls and dungeon survival tips during gameplay',
@@ -348,10 +389,17 @@ class _SettingsDialogState extends State<SettingsDialog>
         const Divider(color: Colors.white12, height: 20),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.monitor_heart_outlined, color: GameColors.gold),
+          secondary: const Icon(
+            Icons.monitor_heart_outlined,
+            color: GameColors.gold,
+          ),
           title: const Text(
             'PERFORMANCE & FPS COUNTER',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
           ),
           subtitle: const Text(
             'Display real-time frame rate (FPS) overlay in game window',

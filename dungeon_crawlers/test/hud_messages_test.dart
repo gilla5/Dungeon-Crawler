@@ -10,9 +10,7 @@ void main() {
   /// A fresh [HudMessages], disposed at the end of the test. The run is
   /// still going for it unless [runOver] says otherwise.
   HudMessages messagesFor({bool Function()? runOver}) {
-    final messages = HudMessages(
-      mayGoOn: () => !(runOver?.call() ?? false),
-    );
+    final messages = HudMessages(mayGoOn: () => !(runOver?.call() ?? false));
     addTearDown(messages.dispose);
     return messages;
   }
@@ -95,9 +93,7 @@ void main() {
     expect(messages.current, isNull);
   });
 
-  testWidgets('nothing waiting is shown once the run is over', (
-    tester,
-  ) async {
+  testWidgets('nothing waiting is shown once the run is over', (tester) async {
     var over = false;
     final messages = messagesFor(runOver: () => over);
     messages.show('The exit is open.', followedBy: 'Level 3!');

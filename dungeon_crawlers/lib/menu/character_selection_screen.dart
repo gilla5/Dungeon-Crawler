@@ -219,10 +219,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                           ),
                           borderRadius: BorderRadius.circular(4),
                           boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black87,
-                              blurRadius: 8,
-                            ),
+                            BoxShadow(color: Colors.black87, blurRadius: 8),
                           ],
                         ),
                         child: const Row(
@@ -348,10 +345,7 @@ class _DungeonRosterTile extends StatelessWidget {
                   character.accentColor.withValues(alpha: 0.4),
                   const Color(0xFF181310),
                 ]
-              : [
-                  const Color(0xFF2A2017),
-                  Colors.black.withValues(alpha: 0.9),
-                ],
+              : [const Color(0xFF2A2017), Colors.black.withValues(alpha: 0.9)],
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -365,10 +359,7 @@ class _DungeonRosterTile extends StatelessWidget {
               Center(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 24),
-                  child: CharacterPortrait(
-                    character: character,
-                    size: 160,
-                  ),
+                  child: CharacterPortrait(character: character, size: 160),
                 ),
               ),
 
@@ -412,9 +403,7 @@ class _DungeonRosterTile extends StatelessWidget {
                         : Colors.black.withValues(alpha: 0.85),
                     border: Border(
                       top: BorderSide(
-                        color: selected
-                            ? GameColors.gold
-                            : Colors.white12,
+                        color: selected ? GameColors.gold : Colors.white12,
                         width: 1,
                       ),
                     ),
@@ -423,9 +412,7 @@ class _DungeonRosterTile extends StatelessWidget {
                     character.name.toUpperCase(),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: selected
-                          ? GameColors.gold
-                          : Colors.white70,
+                      color: selected ? GameColors.gold : Colors.white70,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 2,
@@ -454,19 +441,11 @@ class _DungeonHeroShowcase extends StatelessWidget {
         color: GameColors.panel,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: GameColors.gold, width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black87,
-            blurRadius: 10,
-          ),
-        ],
+        boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 10)],
       ),
       child: Row(
         children: [
-          CharacterPortrait(
-            character: character,
-            size: 68,
-          ),
+          CharacterPortrait(character: character, size: 68),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

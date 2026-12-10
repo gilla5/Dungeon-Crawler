@@ -42,7 +42,9 @@ class _FpsCounterState extends State<FpsCounter>
     if (measured < _window) return;
 
     final fps =
-        _framesInWindow * Duration.microsecondsPerSecond / measured.inMicroseconds;
+        _framesInWindow *
+        Duration.microsecondsPerSecond /
+        measured.inMicroseconds;
     _framesInWindow = 0;
     _windowStart = elapsed;
     setState(() => _fps = fps.round());

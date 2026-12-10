@@ -188,20 +188,23 @@ void main() {
       await saves.flush();
     });
 
-    test('is gone from the store once cleared, and at once from here', () async {
-      final store = MemorySaveStore();
-      final saves = GameSaves(store);
-      saves.saveRun(_run());
-      await saves.flush();
-      expect(store.data, isNotEmpty);
+    test(
+      'is gone from the store once cleared, and at once from here',
+      () async {
+        final store = MemorySaveStore();
+        final saves = GameSaves(store);
+        saves.saveRun(_run());
+        await saves.flush();
+        expect(store.data, isNotEmpty);
 
-      saves.clearRun();
+        saves.clearRun();
 
-      expect(await saves.loadRun(dungeonCount: _dungeons), isNull);
-      await saves.flush();
-      expect(store.data, isEmpty);
-      expect(await GameSaves(store).loadRun(dungeonCount: _dungeons), isNull);
-    });
+        expect(await saves.loadRun(dungeonCount: _dungeons), isNull);
+        await saves.flush();
+        expect(store.data, isEmpty);
+        expect(await GameSaves(store).loadRun(dungeonCount: _dungeons), isNull);
+      },
+    );
 
     test('is cleared from a store this session never read', () async {
       final earlier = GameSaves(MemorySaveStore());
@@ -227,15 +230,18 @@ void main() {
       }
     });
 
-    test('is not there if it is for a dungeon the game does not have', () async {
-      final store = MemorySaveStore();
-      final saves = GameSaves(store);
-      saves.saveRun(_run(levelIndex: 1));
-      await saves.flush();
+    test(
+      'is not there if it is for a dungeon the game does not have',
+      () async {
+        final store = MemorySaveStore();
+        final saves = GameSaves(store);
+        saves.saveRun(_run(levelIndex: 1));
+        await saves.flush();
 
-      expect(await GameSaves(store).loadRun(dungeonCount: 1), isNull);
-      expect(await GameSaves(store).loadRun(dungeonCount: 2), isNotNull);
-    });
+        expect(await GameSaves(store).loadRun(dungeonCount: 1), isNull);
+        expect(await GameSaves(store).loadRun(dungeonCount: 2), isNotNull);
+      },
+    );
 
     test('can be saved over a damaged one', () async {
       final store = MemorySaveStore({GameSaves.runKey: 'not json'});
@@ -294,7 +300,10 @@ void main() {
         'newer one', () async {
       // Given both at once, this store would finish the second write first
       // and be left holding the first.
-      final store = _SlowStore([const Duration(milliseconds: 60), Duration.zero]);
+      final store = _SlowStore([
+        const Duration(milliseconds: 60),
+        Duration.zero,
+      ]);
       final saves = GameSaves(store);
 
       saves.saveRun(_run(levelIndex: 0));
@@ -389,23 +398,29 @@ void main() {
       expect(stored!.inventory.potions, 2);
     });
 
-    test('and flush completes at once when there is nothing to write', () async {
-      await expectLater(GameSaves(MemorySaveStore()).flush(), completes);
-    });
+    test(
+      'and flush completes at once when there is nothing to write',
+      () async {
+        await expectLater(GameSaves(MemorySaveStore()).flush(), completes);
+      },
+    );
   });
 
   group('a read', () {
-    test('gives up on a store that does not answer, and finds nothing', () async {
-      final store = _SilentStore();
-      final saves = GameSaves(store, readTimeout: quick);
+    test(
+      'gives up on a store that does not answer, and finds nothing',
+      () async {
+        final store = _SilentStore();
+        final saves = GameSaves(store, readTimeout: quick);
 
-      final watch = Stopwatch()..start();
-      expect(await saves.loadSettings(), isNull);
-      expect(await saves.loadRun(dungeonCount: _dungeons), isNull);
+        final watch = Stopwatch()..start();
+        expect(await saves.loadSettings(), isNull);
+        expect(await saves.loadRun(dungeonCount: _dungeons), isNull);
 
-      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
-      expect(store.reads, 2);
-    });
+        expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+        expect(store.reads, 2);
+      },
+    );
 
     test('that fails is not taken for an empty store: the next one asks '
         'again', () async {
@@ -513,30 +528,35 @@ void main() {
       expect(store.reads, 1);
     });
 
-    test('is handed to whoever asked for the settings, and is not written', () async {
-      final store = await lateStore(
-        settings: const GameSettings(brightness: 0.9, showFps: true),
-      );
-      final saves = GameSaves(store, readTimeout: quick);
-      final late = <GameSettings>[];
+    test(
+      'is handed to whoever asked for the settings, and is not written',
+      () async {
+        final store = await lateStore(
+          settings: const GameSettings(brightness: 0.9, showFps: true),
+        );
+        final saves = GameSaves(store, readTimeout: quick);
+        final late = <GameSettings>[];
 
-      expect(await saves.loadSettings(onLate: late.add), isNull);
-      expect(late, isEmpty);
-      final before = Map.of(store.data);
-      await answer(store);
-      await saves.flush();
+        expect(await saves.loadSettings(onLate: late.add), isNull);
+        expect(late, isEmpty);
+        final before = Map.of(store.data);
+        await answer(store);
+        await saves.flush();
 
-      expect(late, hasLength(1));
-      expect(late.single.brightness, 0.9);
-      expect(late.single.showFps, isTrue);
-      expect(store.data, before);
-      expect((await saves.loadSettings())!.brightness, 0.9);
-      expect(store.reads, 1);
-    });
+        expect(late, hasLength(1));
+        expect(late.single.brightness, 0.9);
+        expect(late.single.showFps, isTrue);
+        expect(store.data, before);
+        expect((await saves.loadSettings())!.brightness, 0.9);
+        expect(store.reads, 1);
+      },
+    );
 
     test('is not handed on when it comes in time: it is what the read '
         'gives', () async {
-      final store = await lateStore(settings: const GameSettings(brightness: 0.9));
+      final store = await lateStore(
+        settings: const GameSettings(brightness: 0.9),
+      );
       final saves = GameSaves(store);
       final late = <GameSettings>[];
 
@@ -549,7 +569,9 @@ void main() {
 
     test('is dropped if the settings were saved in the meantime, which is '
         'newer', () async {
-      final store = await lateStore(settings: const GameSettings(brightness: 0.9));
+      final store = await lateStore(
+        settings: const GameSettings(brightness: 0.9),
+      );
       final saves = GameSaves(store, readTimeout: quick);
       final late = <GameSettings>[];
       await saves.loadSettings(onLate: late.add);
@@ -586,7 +608,9 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(await saves.loadSettings(), isNull);
 
-      final store = await lateStore(settings: const GameSettings(brightness: 0.9));
+      final store = await lateStore(
+        settings: const GameSettings(brightness: 0.9),
+      );
       final others = GameSaves(store, readTimeout: quick);
       await others.loadSettings(onLate: (_) => throw StateError('cannot'));
       await answer(store);

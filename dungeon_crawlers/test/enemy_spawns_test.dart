@@ -59,7 +59,8 @@ Map<String, Set<(int, int)>> _tilesByLayer(Map<String, dynamic> map) {
   return {
     for (final layer in (map['layers'] as List).cast<Map<String, dynamic>>())
       layer['name'] as String: {
-        for (final tile in (layer['tiles'] as List).cast<Map<String, dynamic>>())
+        for (final tile
+            in (layer['tiles'] as List).cast<Map<String, dynamic>>())
           (tile['x'] as int, tile['y'] as int),
       },
   };
@@ -89,9 +90,9 @@ void main() {
       late Set<(int, int)> objects;
 
       setUpAll(() {
-        map =
-            jsonDecode(File(level.mapFile).readAsStringSync())
-                as Map<String, dynamic>;
+        map = jsonDecode(
+          File(level.mapFile).readAsStringSync(),
+        ) as Map<String, dynamic>;
         layers = _tilesByLayer(map);
         solid = {for (final name in level.solidLayers) ...layers[name]!};
         objects = {for (final name in level.objectLayers) ...layers[name]!};
@@ -103,7 +104,8 @@ void main() {
 
       test('the solid layers are the ones this test thinks they are', () {
         final colliders = {
-          for (final layer in (map['layers'] as List).cast<Map<String, dynamic>>())
+          for (final layer
+              in (map['layers'] as List).cast<Map<String, dynamic>>())
             if (layer['collider'] == true) layer['name'] as String,
         };
 
@@ -163,10 +165,10 @@ void main() {
 
       test('no enemy can notice a hero anywhere in the starting room', () {
         for (final spawn in level.spawns) {
-          final distance = _distanceToRoom(
-            (spawn.tileX, spawn.tileY),
-            level.spawnRoom,
-          );
+          final distance = _distanceToRoom((
+            spawn.tileX,
+            spawn.tileY,
+          ), level.spawnRoom);
 
           // Two tiles to spare: the hero's body is a tile wide, and so is
           // the wall face along the top of a room.

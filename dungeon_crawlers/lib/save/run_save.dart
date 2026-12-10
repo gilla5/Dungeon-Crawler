@@ -156,7 +156,9 @@ class RunSave {
   /// (3 or 3.0), and null if it is anything else.
   static int? _wholeNumber(Object? value) {
     if (value is int) return value;
-    if (value is double && value.isFinite && value == value.truncateToDouble()) {
+    if (value is double &&
+        value.isFinite &&
+        value == value.truncateToDouble()) {
       return value.toInt();
     }
     return null;

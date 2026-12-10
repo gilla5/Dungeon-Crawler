@@ -46,7 +46,7 @@ const moltenDepthsMapAsset = 'molten_depths/map.json';
 /// Keys must match layer names in the map JSON exactly: Bonfire looks the
 /// builder up by layer name only, and a matched layer is not drawn as tiles.
 Map<String, GameComponent Function(Vector2 position)>
-    moltenDepthsObjectsBuilder({
+moltenDepthsObjectsBuilder({
   required VoidCallback onExit,
   required void Function(GameItem item) onPickup,
   bool Function()? isExitLocked,
@@ -55,20 +55,14 @@ Map<String, GameComponent Function(Vector2 position)>
   return {
     'Vents': (position) => VentHazard(position: position),
     'Exit': (position) => LevelExit(
-          position: position,
-          onExit: onExit,
-          isLocked: isExitLocked,
-          onLocked: onExitLocked,
-        ),
-    'Potions': (position) => ItemPickup(
-          position: position,
-          item: healthPotion,
-          onPickup: onPickup,
-        ),
-    'Weapons': (position) => ItemPickup(
-          position: position,
-          item: emberBlade,
-          onPickup: onPickup,
-        ),
+      position: position,
+      onExit: onExit,
+      isLocked: isExitLocked,
+      onLocked: onExitLocked,
+    ),
+    'Potions': (position) =>
+        ItemPickup(position: position, item: healthPotion, onPickup: onPickup),
+    'Weapons': (position) =>
+        ItemPickup(position: position, item: emberBlade, onPickup: onPickup),
   };
 }

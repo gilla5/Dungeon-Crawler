@@ -125,18 +125,30 @@ void main() {
     test('gives the share of life left, never outside 0 to 1', () {
       expect(status.fraction, 0.25);
       expect(
-        const BossStatus(name: 'x', life: -5, maxLife: 10, enraged: false)
-            .fraction,
+        const BossStatus(
+          name: 'x',
+          life: -5,
+          maxLife: 10,
+          enraged: false,
+        ).fraction,
         0,
       );
       expect(
-        const BossStatus(name: 'x', life: 50, maxLife: 10, enraged: false)
-            .fraction,
+        const BossStatus(
+          name: 'x',
+          life: 50,
+          maxLife: 10,
+          enraged: false,
+        ).fraction,
         1,
       );
       expect(
-        const BossStatus(name: 'x', life: 5, maxLife: 0, enraged: false)
-            .fraction,
+        const BossStatus(
+          name: 'x',
+          life: 5,
+          maxLife: 0,
+          enraged: false,
+        ).fraction,
         0,
       );
     });
@@ -245,12 +257,15 @@ void main() {
       );
     });
 
-    test('takes 20 blows from the Dark Knight, and 14 with the Ember Blade', () {
-      expect((boss.maxLife / 25).ceil(), 20);
-      expect((boss.maxLife / 35).ceil(), 14);
-      // The weakest hero there is, bare-handed.
-      expect((boss.maxLife / 20).ceil(), 24);
-    });
+    test(
+      'takes 20 blows from the Dark Knight, and 14 with the Ember Blade',
+      () {
+        expect((boss.maxLife / 25).ceil(), 20);
+        expect((boss.maxLife / 35).ceil(), 14);
+        // The weakest hero there is, bare-handed.
+        expect((boss.maxLife / 20).ceil(), 24);
+      },
+    );
 
     test('always leaves a potion, and cannot be shoved', () {
       expect(boss.potionDropChance, 1);
@@ -347,24 +362,19 @@ void main() {
     late Set<(int, int)> objects;
 
     setUpAll(() {
-      final map =
-          jsonDecode(
-                File('assets/images/molten_depths/map.json').readAsStringSync(),
-              )
-              as Map<String, dynamic>;
+      final map = jsonDecode(
+        File('assets/images/molten_depths/map.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
       layers = {
-        for (final layer in (map['layers'] as List).cast<Map<String, dynamic>>())
+        for (final layer
+            in (map['layers'] as List).cast<Map<String, dynamic>>())
           layer['name'] as String: {
             for (final tile
                 in (layer['tiles'] as List).cast<Map<String, dynamic>>())
               (tile['x'] as int, tile['y'] as int),
           },
       };
-      solid = {
-        ...layers['Layer_1']!,
-        ...layers['Lava']!,
-        ...layers['Props']!,
-      };
+      solid = {...layers['Layer_1']!, ...layers['Lava']!, ...layers['Props']!};
       objects = {
         ...layers['Vents']!,
         ...layers['Exit']!,
@@ -400,10 +410,7 @@ void main() {
       for (final exit in exits) {
         final y = exit.$2 * _tile + _tile / 2;
         expect(y, lessThan(boss.spawnY));
-        expect(
-          boss.arena.holdsHero(exit.$1 * _tile + _tile / 2, y),
-          isTrue,
-        );
+        expect(boss.arena.holdsHero(exit.$1 * _tile + _tile / 2, y), isTrue);
       }
       // The doorway: floor in the bottom wall, straight below the boss.
       final doorRow = (boss.arena.bottom / _tile).round();

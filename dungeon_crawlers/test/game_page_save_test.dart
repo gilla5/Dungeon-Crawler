@@ -83,7 +83,11 @@ void main() {
 
   /// Stands the hero on the first thing lying in the level that is [item],
   /// and runs the game until it has been picked up.
-  Future<void> pickUp(WidgetTester tester, BonfireGame game, GameItem item) async {
+  Future<void> pickUp(
+    WidgetTester tester,
+    BonfireGame game,
+    GameItem item,
+  ) async {
     final pickup = game.query<ItemPickup>().firstWhere((p) => p.item == item);
     await placeHero(tester, game, pickup.rectCollision.center.toVector2());
     for (var i = 0; i < 60 && pickup.isMounted; i++) {
@@ -331,9 +335,7 @@ void main() {
     expect(savedRunIn(store), asLeft);
     expect(find.text('CONTINUE'), findsOneWidget);
     expect(
-      find.text(
-        'Dark Knight · The Molten Depths · LV ${carried.level}',
-      ),
+      find.text('Dark Knight · The Molten Depths · LV ${carried.level}'),
       findsOneWidget,
     );
 
@@ -455,10 +457,7 @@ void main() {
 
       expect(savedRunIn(store), asEntered);
       expect(find.text('CONTINUE'), findsOneWidget);
-      expect(
-        find.text('Soldier · The Molten Depths · LV 2'),
-        findsOneWidget,
-      );
+      expect(find.text('Soldier · The Molten Depths · LV 2'), findsOneWidget);
     });
   });
 
@@ -490,7 +489,10 @@ void main() {
       expect(potionBadge(tester).isLabelVisible, isTrue);
       expect(potionsShown(tester), '2');
       // Level and experience, and the life a hero of that level has, full.
-      expect(progressOf(tester).snapshot(), const ProgressSnapshot(level: 3, xp: 40));
+      expect(
+        progressOf(tester).snapshot(),
+        const ProgressSnapshot(level: 3, xp: 40),
+      );
       expect(hero.life.max, 120);
       expect(hero.life.value, 120);
       expect(find.text('120/120'), findsOneWidget);
@@ -522,7 +524,9 @@ void main() {
       expect(savedRunIn(store), saved);
     });
 
-    testWidgets('opens the first dungeon for a run saved there', (tester) async {
+    testWidgets('opens the first dungeon for a run saved there', (
+      tester,
+    ) async {
       final store = _storeWith(
         const RunSave(
           heroId: 'soldier',
@@ -541,7 +545,10 @@ void main() {
       expect(game.query<DungeonBoss>(), isEmpty);
       expect(hero.character, same(_soldier));
       expect(potionsShown(tester), '1');
-      expect(progressOf(tester).snapshot(), const ProgressSnapshot(level: 2, xp: 10));
+      expect(
+        progressOf(tester).snapshot(),
+        const ProgressSnapshot(level: 2, xp: 10),
+      );
       expect(hero.life.max, 110);
       // A soldier's 20, and 2 for level 2. No weapon.
       expect(hero.attackDamage, 22);
@@ -635,10 +642,7 @@ void main() {
 
       expect(savedRunIn(store), saved);
       expect(find.text('CONTINUE'), findsOneWidget);
-      expect(
-        find.text('Orc · The Molten Depths · LV 4'),
-        findsOneWidget,
-      );
+      expect(find.text('Orc · The Molten Depths · LV 4'), findsOneWidget);
     });
   });
 
@@ -675,10 +679,7 @@ void main() {
     await waitForStartScreen(tester);
     expect(find.text('PLAY'), findsOneWidget);
     expect(find.text('CONTINUE'), findsOneWidget);
-    expect(
-      find.text('Dark Knight · The Molten Depths · LV 1'),
-      findsOneWidget,
-    );
+    expect(find.text('Dark Knight · The Molten Depths · LV 1'), findsOneWidget);
   });
 
   group('a store that misbehaves', () {

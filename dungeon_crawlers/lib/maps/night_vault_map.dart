@@ -52,15 +52,12 @@ Map<String, GameComponent Function(Vector2 position)> nightVaultObjectsBuilder({
     'SpikeTraps': (position) => SpikeTrap(position: position),
     'ToxicTraps': (position) => ToxicTrap(position: position),
     'Exit': (position) => LevelExit(
-          position: position,
-          onExit: onExit,
-          isLocked: isExitLocked,
-          onLocked: onExitLocked,
-        ),
-    'Potions': (position) => ItemPickup(
-          position: position,
-          item: healthPotion,
-          onPickup: onPickup,
-        ),
+      position: position,
+      onExit: onExit,
+      isLocked: isExitLocked,
+      onLocked: onExitLocked,
+    ),
+    'Potions': (position) =>
+        ItemPickup(position: position, item: healthPotion, onPickup: onPickup),
   };
 }

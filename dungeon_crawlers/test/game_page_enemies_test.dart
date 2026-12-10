@@ -102,7 +102,8 @@ void main() {
         for (final spawn in spawns) {
           final centre = Vector2(spawn.centreX(24), spawn.centreY(24));
           final onTile = enemies.where(
-            (e) => e.type == spawn.type && e.bodyCentre.distanceTo(centre) < 0.01,
+            (e) =>
+                e.type == spawn.type && e.bodyCentre.distanceTo(centre) < 0.01,
           );
           expect(
             onTile,
@@ -121,10 +122,7 @@ void main() {
         }
 
         expect([for (final e in enemies) e.position], places);
-        expect(
-          enemies.map((e) => e.brain.state).toSet(),
-          {EnemyState.idle},
-        );
+        expect(enemies.map((e) => e.brain.state).toSet(), {EnemyState.idle});
         expect(blowSeen, isFalse);
         expect(hero.life.value, hero.life.max);
         expect(find.text('100/100'), findsOneWidget);
@@ -403,7 +401,10 @@ void main() {
       // About 140 px of walking at 80 px a second.
       await runUntil(tester, enemy, EnemyState.windUp, frames: 300);
 
-      expect(distanceToHero(game, enemy), lessThanOrEqualTo(bloodCrawler.reach));
+      expect(
+        distanceToHero(game, enemy),
+        lessThanOrEqualTo(bloodCrawler.reach),
+      );
       expect(heroOf(game).position, heroPlace);
     });
 
@@ -424,7 +425,11 @@ void main() {
       await runUntil(tester, enemy, EnemyState.strike);
       expect(hero.life.value, 100 - vaultSentry.damage);
       await pumpFrames(tester, 4);
-      expect(enemy.lungeOffset.x, lessThan(-5), reason: 'it lunges at the hero');
+      expect(
+        enemy.lungeOffset.x,
+        lessThan(-5),
+        reason: 'it lunges at the hero',
+      );
       expect(find.text('90/100'), findsOneWidget);
 
       await runUntil(tester, enemy, EnemyState.recover);
@@ -432,7 +437,11 @@ void main() {
       expect(enemy.brain.state, EnemyState.recover);
       expect(enemy.lungeOffset, Vector2.zero());
       expect(enemy.paint.colorFilter, isNull);
-      expect(hero.life.value, 100 - vaultSentry.damage, reason: 'one blow only');
+      expect(
+        hero.life.value,
+        100 - vaultSentry.damage,
+        reason: 'one blow only',
+      );
 
       // Its blows are not melee hitboxes, which hit whatever they overlap.
       expect(game.world.children.whereType<DamageHitbox>(), isEmpty);
@@ -462,7 +471,9 @@ void main() {
       await runUntil(tester, enemy, EnemyState.windUp, frames: 10);
       // Half a second of walking, which is what the wind-up allows.
       hero.onJoystickChangeDirectional(
-        JoystickDirectionalEvent(directional: JoystickMoveDirectional.MOVE_LEFT),
+        JoystickDirectionalEvent(
+          directional: JoystickMoveDirectional.MOVE_LEFT,
+        ),
       );
       await runUntil(tester, enemy, EnemyState.strike);
       hero.onJoystickChangeDirectional(
@@ -523,7 +534,10 @@ void main() {
         game.camera.visibleWorldRect.overlaps(enemy.rectCollision),
         isTrue,
       );
-      expect(distanceToHero(game, enemy), greaterThan(vaultSentry.noticeRadius));
+      expect(
+        distanceToHero(game, enemy),
+        greaterThan(vaultSentry.noticeRadius),
+      );
 
       await pumpFrames(tester, 90);
 
@@ -626,7 +640,9 @@ void main() {
 
       // A living enemy is in the way: the hero can only shoulder it along.
       hero.onJoystickChangeDirectional(
-        JoystickDirectionalEvent(directional: JoystickMoveDirectional.MOVE_RIGHT),
+        JoystickDirectionalEvent(
+          directional: JoystickMoveDirectional.MOVE_RIGHT,
+        ),
       );
       await pumpFrames(tester, 12);
       final blocked = hero.position.x - start;
@@ -780,7 +796,11 @@ void main() {
 
       hero.life.handleAttack(AttackOriginEnum.WORLD, 1000, 'test');
       await runFrames(tester, 12);
-      for (var i = 0; i < 200 && find.text('YOU DIED').evaluate().isEmpty; i++) {
+      for (
+        var i = 0;
+        i < 200 && find.text('YOU DIED').evaluate().isEmpty;
+        i++
+      ) {
         await pumpFrames(tester);
       }
       await tester.tap(find.text('TRY AGAIN'));

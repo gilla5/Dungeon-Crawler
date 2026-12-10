@@ -24,8 +24,8 @@ class VentHazard extends GameDecoration with WithSensor<Player> {
   static const double flameReach = 12;
 
   VentHazard({required super.position})
-      : phaseOffset = phaseOffsetFor(position),
-        super(size: Vector2.all(dungeonTileSize));
+    : phaseOffset = phaseOffsetFor(position),
+      super(size: Vector2.all(dungeonTileSize));
 
   /// Where in the cycle this vent starts.
   final double phaseOffset;

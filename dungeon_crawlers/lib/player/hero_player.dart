@@ -221,7 +221,8 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   @override
   void update(double dt) {
     super.update(dt);
-    final sensitivity = GameSettingsController.instance.value.joystickSensitivity;
+    final sensitivity =
+        GameSettingsController.instance.value.joystickSensitivity;
     speed = tileSize * _tilesPerSecond * sensitivity;
     _combat.tick(dt);
     if (_hurtFlash > 0) _hurtFlash -= dt;

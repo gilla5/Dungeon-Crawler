@@ -21,9 +21,7 @@ class ToxicTrap extends GameDecoration with WithSensor<Player> {
   double _activeTimer = 0.0;
 
   ToxicTrap({required super.position})
-      : super(
-          size: Vector2.all(dungeonTileSize),
-        );
+    : super(size: Vector2.all(dungeonTileSize));
 
   @override
   Future<void> onLoad() async {

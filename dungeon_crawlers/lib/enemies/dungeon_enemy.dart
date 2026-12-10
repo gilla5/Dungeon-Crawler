@@ -110,10 +110,8 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
   /// formula, so a hostile orc is drawn like the orc the player can pick,
   /// times the type's scale.
   static Vector2 spriteSize(EnemyType type, double tileSize) {
-    return Vector2(
-      tileSize * 3.5 * (100 / 96.0),
-      tileSize * 3.5 * (100 / 84.0),
-    )..scale(type.scale);
+    return Vector2(tileSize * 3.5 * (100 / 96.0), tileSize * 3.5 * (100 / 84.0))
+      ..scale(type.scale);
   }
 
   static Vector2 _bodyCentreIn(Vector2 size) {

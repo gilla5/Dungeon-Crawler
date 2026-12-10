@@ -146,11 +146,18 @@ class _ActionButtonState extends State<_ActionButton> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: _pressed ? GameColors.gold.withValues(alpha: 0.9) : widget.color,
-            border: Border.all(color: GameColors.gold.withValues(alpha: 0.8), width: 2),
+            color: _pressed
+                ? GameColors.gold.withValues(alpha: 0.9)
+                : widget.color,
+            border: Border.all(
+              color: GameColors.gold.withValues(alpha: 0.8),
+              width: 2,
+            ),
           ),
           child: IconTheme.merge(
-            data: IconThemeData(color: _pressed ? GameColors.panel : GameColors.gold),
+            data: IconThemeData(
+              color: _pressed ? GameColors.panel : GameColors.gold,
+            ),
             child: widget.child,
           ),
         ),

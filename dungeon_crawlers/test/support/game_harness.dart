@@ -131,8 +131,7 @@ bool levelLoaded(BonfireGame game, int levelIndex) {
       game.query<LevelExit>().isNotEmpty &&
       game.query<DungeonEnemy>().length >=
           levelEnemySpawns[levelIndex].length &&
-      (levelBosses[levelIndex] == null ||
-          game.query<DungeonBoss>().isNotEmpty);
+      (levelBosses[levelIndex] == null || game.query<DungeonBoss>().isNotEmpty);
 }
 
 /// Runs frames until the page shows a different, loaded game than [after],
@@ -282,7 +281,10 @@ Future<BonfireGame> waitForLevel(WidgetTester tester, int levelIndex) async {
 /// Starts the whole app, as `main` does but saving to [saveStore], and
 /// runs it until the start screen has read what is saved there. No game is
 /// running yet: use [waitForLevel] once a test has started one.
-Future<void> pumpApp(WidgetTester tester, {required SaveStore saveStore}) async {
+Future<void> pumpApp(
+  WidgetTester tester, {
+  required SaveStore saveStore,
+}) async {
   clearGameCaches();
   useSaveStore(saveStore);
   useRecordingAudio(tester);

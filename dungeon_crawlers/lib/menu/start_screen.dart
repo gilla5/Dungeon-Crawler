@@ -48,9 +48,8 @@ class _StartScreenState extends State<StartScreen>
   /// Opens [page] over the menu. Whatever is played there may have saved a
   /// run or finished one by the time the player is back here.
   Future<void> _open(Widget page) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
     await _loadSavedRun();
   }
 
@@ -301,9 +300,7 @@ class _MenuButton extends StatelessWidget {
               ? Colors.black.withValues(alpha: 0.52)
               : GameColors.ember,
           foregroundColor: Colors.white,
-          side: BorderSide(
-            color: subdued ? Colors.white38 : GameColors.gold,
-          ),
+          side: BorderSide(color: subdued ? Colors.white38 : GameColors.gold),
           textStyle: const TextStyle(
             fontWeight: FontWeight.bold,
             letterSpacing: 2,

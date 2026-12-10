@@ -64,7 +64,8 @@ class AudioplayersGameAudio implements GameAudio {
       // Before any player is made: Android gives each player the setting
       // that is in force as it is made.
       await AudioPlayer.global.setAudioContext(
-        AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build(),
+        AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers)
+            .build(),
       );
       // The ambience first. It is the one sound that may already have been
       // asked for.

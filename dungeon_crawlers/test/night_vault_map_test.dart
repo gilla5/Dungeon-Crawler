@@ -22,7 +22,9 @@ int _tileId(Tile tile) =>
     (tile.sprite!.position.y * 8 + tile.sprite!.position.x).toInt();
 
 void main() {
-  testWidgets('Night Vault map creates its traps, exit and potion', (tester) async {
+  testWidgets('Night Vault map creates its traps, exit and potion', (
+    tester,
+  ) async {
     // Runs Bonfire's own builder over the real map JSON with the real
     // objectsBuilder, so a key that matches no layer shows up as a count of 0.
     final data = await tester.runAsync(
@@ -53,7 +55,9 @@ void main() {
     expect((pickups.single.center / 24)..floor(), Vector2(25, 88));
   });
 
-  testWidgets('Night Vault wall torches and banners do not block', (tester) async {
+  testWidgets('Night Vault wall torches and banners do not block', (
+    tester,
+  ) async {
     final data = await tester.runAsync(
       () => SpritefusionWorldBuilder(
         WorldMapReader.fromAsset<SpritefusionMap>(nightVaultMapAsset),

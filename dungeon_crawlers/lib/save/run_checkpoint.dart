@@ -79,9 +79,7 @@ RunSave runSaveOf(RunCheckpoint run) {
 RunCheckpoint? runCheckpointOf(RunSave save) {
   final character = heroWithId(save.heroId);
   if (character == null) return null;
-  final weapons = [
-    for (final id in save.weaponIds) ?weaponWithId(id),
-  ];
+  final weapons = [for (final id in save.weaponIds) ?weaponWithId(id)];
   final equippedId = save.equippedWeaponId;
   final equipped = equippedId == null ? null : weaponWithId(equippedId);
   return RunCheckpoint(

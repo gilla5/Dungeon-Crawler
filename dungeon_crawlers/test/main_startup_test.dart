@@ -42,7 +42,10 @@ base class _SlowPreferences extends InMemorySharedPreferencesAsync {
   void answer() => _answer.complete();
 
   @override
-  Future<String?> getString(String key, SharedPreferencesOptions options) async {
+  Future<String?> getString(
+    String key,
+    SharedPreferencesOptions options,
+  ) async {
     if (key == GameSaves.settingsKey) await _answer.future;
     return super.getString(key, options);
   }
@@ -135,9 +138,7 @@ void main() {
     expect(find.text('CONTINUE'), findsNothing);
     expect(GameSettingsController.instance.value.brightness, 0.6);
 
-    GameSettingsController.instance.update(
-      const GameSettings(cameraZoom: 1.4),
-    );
+    GameSettingsController.instance.update(const GameSettings(cameraZoom: 1.4));
     await gameSaves.flush();
 
     final written = await preferences.getString(GameSaves.settingsKey, options);

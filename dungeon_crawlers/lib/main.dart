@@ -11,8 +11,7 @@ import 'ui/game_colors.dart';
 
 export 'game/game_page.dart' show GamePage;
 export 'menu/character_gallery_screen.dart' show CharacterGalleryScreen;
-export 'menu/character_selection_screen.dart'
-    show CharacterSelectionScreen;
+export 'menu/character_selection_screen.dart' show CharacterSelectionScreen;
 export 'menu/map_selection_screen.dart' show MapSelectionScreen;
 export 'menu/start_screen.dart' show StartScreen;
 export 'settings/settings_dialog.dart' show SettingsDialog;

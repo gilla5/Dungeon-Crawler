@@ -79,16 +79,19 @@ void main() {
       expect(await store.read('run'), 'two');
     });
 
-    test('has nothing under a key that was deleted, and keeps the rest', () async {
-      final store = MemorySaveStore({'run': 'one', 'settings': 'two'});
+    test(
+      'has nothing under a key that was deleted, and keeps the rest',
+      () async {
+        final store = MemorySaveStore({'run': 'one', 'settings': 'two'});
 
-      await store.delete('run');
-      // Deleting what is not there is not an error.
-      await store.delete('run');
+        await store.delete('run');
+        // Deleting what is not there is not an error.
+        await store.delete('run');
 
-      expect(await store.read('run'), isNull);
-      expect(await store.read('settings'), 'two');
-    });
+        expect(await store.read('run'), isNull);
+        expect(await store.read('settings'), 'two');
+      },
+    );
 
     test('starts with what it is given, and does not share it', () async {
       final initial = {'run': 'one'};
@@ -120,14 +123,20 @@ void main() {
       expect(await PrefsSaveStore().read('save.run'), isNull);
     });
 
-    test('writes a string under the key, where the plugin can find it', () async {
-      final store = PrefsSaveStore();
+    test(
+      'writes a string under the key, where the plugin can find it',
+      () async {
+        final store = PrefsSaveStore();
 
-      await store.write('save.run', '{"version": 1}');
+        await store.write('save.run', '{"version": 1}');
 
-      expect(await preferences.getString('save.run', options), '{"version": 1}');
-      expect(await store.read('save.run'), '{"version": 1}');
-    });
+        expect(
+          await preferences.getString('save.run', options),
+          '{"version": 1}',
+        );
+        expect(await store.read('save.run'), '{"version": 1}');
+      },
+    );
 
     test('reads what an earlier session wrote', () async {
       SharedPreferencesAsyncPlatform.instance =
@@ -156,12 +165,15 @@ void main() {
       expect(await store.read('save.settings'), 'two');
     });
 
-    test('finds nothing under a key that holds something not a string', () async {
-      SharedPreferencesAsyncPlatform.instance =
-          InMemorySharedPreferencesAsync.withData({'save.run': 3});
+    test(
+      'finds nothing under a key that holds something not a string',
+      () async {
+        SharedPreferencesAsyncPlatform.instance =
+            InMemorySharedPreferencesAsync.withData({'save.run': 3});
 
-      expect(await PrefsSaveStore().read('save.run'), isNull);
-    });
+        expect(await PrefsSaveStore().read('save.run'), isNull);
+      },
+    );
 
     test('swallows every failure of the plugin to write or delete, and says '
         'so when it cannot read', () async {
@@ -174,17 +186,20 @@ void main() {
       await expectLater(store.delete('save.run'), completes);
     });
 
-    test('can be made and used where the plugin has nothing to talk to', () async {
-      SharedPreferencesAsyncPlatform.instance = null;
+    test(
+      'can be made and used where the plugin has nothing to talk to',
+      () async {
+        SharedPreferencesAsyncPlatform.instance = null;
 
-      final store = PrefsSaveStore();
+        final store = PrefsSaveStore();
 
-      // The failure comes through the future, never as the call is made.
-      final reading = store.read('save.run');
-      await expectLater(reading, throwsA(anything));
-      await expectLater(store.write('save.run', 'one'), completes);
-      await expectLater(store.delete('save.run'), completes);
-    });
+        // The failure comes through the future, never as the call is made.
+        final reading = store.read('save.run');
+        await expectLater(reading, throwsA(anything));
+        await expectLater(store.write('save.run', 'one'), completes);
+        await expectLater(store.delete('save.run'), completes);
+      },
+    );
   });
 
   group('the saves the game has, kept in the preferences of the device', () {
@@ -216,17 +231,24 @@ void main() {
       expect(preferences.reads, 2);
     });
 
-    test('are found once and not asked for again when the read works', () async {
-      final preferences = _FlakyPreferences({GameSaves.runKey: knight});
-      SharedPreferencesAsyncPlatform.instance = preferences;
-      final saves = GameSaves(PrefsSaveStore());
-      await saves.loadRun(dungeonCount: 2);
+    test(
+      'are found once and not asked for again when the read works',
+      () async {
+        final preferences = _FlakyPreferences({GameSaves.runKey: knight});
+        SharedPreferencesAsyncPlatform.instance = preferences;
+        final saves = GameSaves(PrefsSaveStore());
+        await saves.loadRun(dungeonCount: 2);
 
-      await saves.loadRun(dungeonCount: 2);
-      await saves.loadRun(dungeonCount: 2);
+        await saves.loadRun(dungeonCount: 2);
+        await saves.loadRun(dungeonCount: 2);
 
-      expect(preferences.reads, 2, reason: 'the one that failed and one more');
-    });
+        expect(
+          preferences.reads,
+          2,
+          reason: 'the one that failed and one more',
+        );
+      },
+    );
 
     test('are not there, and nothing throws, when the preferences fail at '
         'everything', () async {
@@ -263,7 +285,10 @@ void main() {
       saves.saveSettings(const GameSettings(showFps: true));
       await saves.flush();
 
-      final written = await preferences.getString(GameSaves.settingsKey, options);
+      final written = await preferences.getString(
+        GameSaves.settingsKey,
+        options,
+      );
       expect(SettingsSave.decode(written)!.showFps, isTrue);
     });
   });

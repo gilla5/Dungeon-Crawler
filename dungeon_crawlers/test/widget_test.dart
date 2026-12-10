@@ -27,11 +27,13 @@ void main() {
     expect(controller.value.brightness, equals(0.6));
     expect(controller.value.joystickSensitivity, equals(1.0));
 
-    controller.update(controller.value.copyWith(
-      brightness: 0.9,
-      joystickSensitivity: 1.5,
-      visualPreset: 'Moody Dark',
-    ));
+    controller.update(
+      controller.value.copyWith(
+        brightness: 0.9,
+        joystickSensitivity: 1.5,
+        visualPreset: 'Moody Dark',
+      ),
+    );
 
     expect(controller.value.brightness, equals(0.9));
     expect(controller.value.joystickSensitivity, equals(1.5));
