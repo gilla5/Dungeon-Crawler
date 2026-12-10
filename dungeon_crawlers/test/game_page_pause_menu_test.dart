@@ -95,29 +95,6 @@ void main() {
     return (game, hero, enemy);
   }
 
-  /// Runs [frames] frames and reports whether a melee hit was in the world
-  /// during any of them.
-  Future<bool> meleeHitSeen(
-    WidgetTester tester,
-    BonfireGame game,
-    int frames,
-  ) async {
-    var seen = false;
-    for (var i = 0; i < frames; i++) {
-      await runFrames(tester, 1);
-      seen =
-          seen || game.world.children.whereType<DamageHitbox>().isNotEmpty;
-    }
-    return seen;
-  }
-
-  /// What a hit of 20 costs the hero: 20, or 10 while defending.
-  double costOfHit(HeroPlayer hero) {
-    final before = hero.life.value;
-    hero.life.handleAttack(AttackOriginEnum.WORLD, 20, 'test');
-    return before - hero.life.value;
-  }
-
   group('the pause button', () {
     testWidgets('opens PAUSED with RESUME, SETTINGS and QUIT TO MENU, and '
         'stops the game: neither the hero nor an enemy moves', (tester) async {

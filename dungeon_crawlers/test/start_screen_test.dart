@@ -9,6 +9,8 @@ import 'package:dungeon_crawlers/settings/game_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/broken_store.dart';
+
 /// A knight who has reached The Molten Depths at level 3, as a save holds
 /// him.
 const _knightInTheDepths = RunSave(
@@ -44,18 +46,6 @@ class _WaitingStore extends MemorySaveStore {
     await _answer.future;
     return super.read(key);
   }
-}
-
-/// A store in which everything fails.
-class _BrokenStore implements SaveStore {
-  @override
-  Future<String?> read(String key) => throw StateError('broken');
-
-  @override
-  Future<void> write(String key, String value) => throw StateError('broken');
-
-  @override
-  Future<void> delete(String key) => throw StateError('broken');
 }
 
 void main() {
@@ -358,7 +348,7 @@ void main() {
     testWidgets('in which everything fails leaves the app usable', (
       tester,
     ) async {
-      await startAppAndRead(tester, _BrokenStore());
+      await startAppAndRead(tester, BrokenStore());
       expect(find.text('PLAY'), findsOneWidget);
       expect(find.text('CONTINUE'), findsNothing);
 

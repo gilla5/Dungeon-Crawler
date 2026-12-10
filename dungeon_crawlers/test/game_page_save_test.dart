@@ -15,6 +15,7 @@ import 'package:dungeon_crawlers/settings/game_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/broken_store.dart';
 import 'support/game_harness.dart';
 
 const _nightVault = 0;
@@ -58,29 +59,6 @@ class _HeldStore extends MemorySaveStore {
   @override
   Future<void> delete(String key) {
     return _hold('delete', () => data.remove(key));
-  }
-}
-
-/// A store in which everything fails.
-class _BrokenStore implements SaveStore {
-  int calls = 0;
-
-  @override
-  Future<String?> read(String key) {
-    calls++;
-    throw StateError('broken');
-  }
-
-  @override
-  Future<void> write(String key, String value) {
-    calls++;
-    throw StateError('broken');
-  }
-
-  @override
-  Future<void> delete(String key) {
-    calls++;
-    throw StateError('broken');
   }
 }
 
@@ -706,7 +684,7 @@ void main() {
   group('a store that misbehaves', () {
     testWidgets('by failing at everything leaves the game playable to the '
         'end', (tester) async {
-      final store = _BrokenStore();
+      final store = BrokenStore();
       final vault = await pumpGamePage(
         tester,
         levelIndex: _nightVault,

@@ -19,21 +19,6 @@ void main() {
     );
   }
 
-  /// Runs [frames] frames and reports whether a melee hit was in the world
-  /// during any of them.
-  Future<bool> meleeHitSeen(
-    WidgetTester tester,
-    BonfireGame game,
-    int frames,
-  ) async {
-    var seen = false;
-    for (var i = 0; i < frames; i++) {
-      await runFrames(tester, 1);
-      seen = seen || game.world.children.whereType<DamageHitbox>().isNotEmpty;
-    }
-    return seen;
-  }
-
   testWidgets('a hero who dies while moving stops', (tester) async {
     final game = await pumpGamePage(tester);
     final hero = heroOf(game);

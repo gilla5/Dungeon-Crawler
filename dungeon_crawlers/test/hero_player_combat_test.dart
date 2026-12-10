@@ -24,13 +24,6 @@ void main() {
     );
   }
 
-  /// What a hit of 20 costs the hero: 20, or 10 behind a guard.
-  double costOfHit(HeroPlayer hero) {
-    final before = hero.life.value;
-    hero.life.handleAttack(AttackOriginEnum.WORLD, 20, 'test');
-    return before - hero.life.value;
-  }
-
   /// Presses attack on every one of [frames] frames and counts the blows
   /// that landed in the world. [eachFrame] runs before each press.
   Future<int> blowsWhileMashing(

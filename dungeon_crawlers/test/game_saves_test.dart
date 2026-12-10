@@ -9,6 +9,8 @@ import 'package:dungeon_crawlers/save/save_store.dart';
 import 'package:dungeon_crawlers/settings/game_settings_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/broken_store.dart';
+
 const _dungeons = 2;
 
 /// A run in the dungeon at [levelIndex] with [potions] potions, so that one
@@ -94,30 +96,6 @@ class _LateStore extends MemorySaveStore {
     await _answer.future;
     return held;
   }
-}
-
-/// A store in which everything fails, as it is called or a moment later.
-class _BrokenStore implements SaveStore {
-  _BrokenStore({required this.atOnce});
-
-  /// Whether a call throws as it is made, not through its future.
-  final bool atOnce;
-  int calls = 0;
-
-  Future<T> _fail<T>() {
-    calls++;
-    if (atOnce) throw StateError('broken');
-    return Future<T>.error(StateError('broken'));
-  }
-
-  @override
-  Future<String?> read(String key) => _fail();
-
-  @override
-  Future<void> write(String key, String value) => _fail();
-
-  @override
-  Future<void> delete(String key) => _fail();
 }
 
 /// A store that never answers.
@@ -621,7 +599,7 @@ void main() {
       final how = atOnce ? 'as it is called' : 'a moment later';
 
       test('$how breaks nothing', () async {
-        final store = _BrokenStore(atOnce: atOnce);
+        final store = BrokenStore(atOnce: atOnce);
         final saves = GameSaves(store);
 
         expect(await saves.loadSettings(), isNull);
@@ -634,7 +612,7 @@ void main() {
       });
 
       test('$how still gives this session what it saved', () async {
-        final saves = GameSaves(_BrokenStore(atOnce: atOnce));
+        final saves = GameSaves(BrokenStore(atOnce: atOnce));
 
         saves.saveRun(_run(potions: 3));
         saves.saveSettings(const GameSettings(showFps: true));

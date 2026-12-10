@@ -183,6 +183,29 @@ Future<void> pumpFrames(WidgetTester tester, [int frames = 1]) async {
   }
 }
 
+/// Runs [frames] frames and reports whether a melee hit was in the world
+/// during any of them. The swing's sheet has to be decoded before the blow
+/// lands, which takes real time.
+Future<bool> meleeHitSeen(
+  WidgetTester tester,
+  BonfireGame game,
+  int frames,
+) async {
+  var seen = false;
+  for (var i = 0; i < frames; i++) {
+    await runFrames(tester, 1);
+    seen = seen || game.world.children.whereType<DamageHitbox>().isNotEmpty;
+  }
+  return seen;
+}
+
+/// What a hit of 20 costs the hero: 20, or 10 behind a guard.
+double costOfHit(HeroPlayer hero) {
+  final before = hero.life.value;
+  hero.life.handleAttack(AttackOriginEnum.WORLD, 20, 'test');
+  return before - hero.life.value;
+}
+
 /// How many dungeons the game has, which a save has to be read against.
 const dungeonCount = 2;
 

@@ -1,6 +1,5 @@
 import 'package:bonfire/bonfire.dart';
 import 'package:dungeon_crawlers/objects/item_pickup.dart';
-import 'package:dungeon_crawlers/objects/level_exit.dart';
 import 'package:dungeon_crawlers/settings/game_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,27 +13,6 @@ void main() {
 
   Badge potionBadge(WidgetTester tester) =>
       tester.widget<Badge>(find.byType(Badge));
-
-  /// Runs frames until the page shows a different, loaded game than [after].
-  Future<BonfireGame> waitForNewGame(
-    WidgetTester tester, {
-    required BonfireGame after,
-  }) async {
-    bool ready() {
-      final game = currentGame(tester);
-      return !identical(game, after) &&
-          game.isLoaded &&
-          (game.player?.isMounted ?? false) &&
-          game.query<LevelExit>().isNotEmpty;
-    }
-
-    for (var i = 0; i < 600 && !ready(); i++) {
-      await runFrames(tester, 1);
-    }
-    expect(ready(), isTrue, reason: 'the retry did not finish loading');
-    await runFrames(tester, 10);
-    return currentGame(tester);
-  }
 
   testWidgets('TRY AGAIN in the first level takes back what was picked up '
       'in it', (tester) async {
@@ -59,7 +37,11 @@ void main() {
       await pumpFrames(tester);
     }
     await tester.tap(find.text('TRY AGAIN'));
-    final retry = await waitForNewGame(tester, after: game);
+    final retry = await waitForNewGame(
+      tester,
+      after: game,
+      levelIndex: _nightVault,
+    );
 
     // The potion is back on the floor, so it must not also be carried:
     // every death would otherwise add one.

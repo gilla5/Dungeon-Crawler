@@ -8,6 +8,8 @@ import 'package:dungeon_crawlers/settings/game_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/broken_store.dart';
+
 /// A store that counts what it is asked to write.
 class _CountingStore extends MemorySaveStore {
   int writes = 0;
@@ -23,18 +25,6 @@ class _CountingStore extends MemorySaveStore {
     writes++;
     return super.delete(key);
   }
-}
-
-/// A store in which everything fails.
-class _BrokenStore implements SaveStore {
-  @override
-  Future<String?> read(String key) => throw StateError('broken');
-
-  @override
-  Future<void> write(String key, String value) => throw StateError('broken');
-
-  @override
-  Future<void> delete(String key) => throw StateError('broken');
 }
 
 /// A store that never answers a read.
@@ -199,7 +189,7 @@ void main() {
 
     test('loads and changes settings with a store in which everything '
         'fails', () async {
-      gameSaves = GameSaves(_BrokenStore());
+      gameSaves = GameSaves(BrokenStore());
       final restarted = GameSettingsController.fresh();
 
       await expectLater(restarted.load(), completes);
@@ -411,7 +401,7 @@ void main() {
     testWidgets('saves and closes with a store in which everything fails', (
       tester,
     ) async {
-      gameSaves = GameSaves(_BrokenStore());
+      gameSaves = GameSaves(BrokenStore());
       await openDialog(tester);
 
       await tester.tap(find.byType(SwitchListTile));

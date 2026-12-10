@@ -1,7 +1,6 @@
 import 'package:bonfire/bonfire.dart';
 import 'package:dungeon_crawlers/hud/controls_hint.dart';
 import 'package:dungeon_crawlers/main.dart';
-import 'package:dungeon_crawlers/player/hero_player.dart';
 import 'package:dungeon_crawlers/settings/game_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,29 +13,6 @@ void main() {
 
   Iterable<DamageHitbox> meleeHits(BonfireGame game) {
     return game.world.children.whereType<DamageHitbox>();
-  }
-
-  /// Runs [frames] frames and reports whether a melee hit was in the world
-  /// during any of them. The swing's sheet has to be decoded before the blow
-  /// lands, which takes real time.
-  Future<bool> meleeHitSeen(
-    WidgetTester tester,
-    BonfireGame game,
-    int frames,
-  ) async {
-    var seen = false;
-    for (var i = 0; i < frames; i++) {
-      await runFrames(tester, 1);
-      seen = seen || meleeHits(game).isNotEmpty;
-    }
-    return seen;
-  }
-
-  /// What a hit of 20 costs the hero: 20, or 10 while defending.
-  double costOfHit(HeroPlayer hero) {
-    final before = hero.life.value;
-    hero.life.handleAttack(AttackOriginEnum.WORLD, 20, 'test');
-    return before - hero.life.value;
   }
 
   testWidgets('the action buttons come and go with the joystick', (
