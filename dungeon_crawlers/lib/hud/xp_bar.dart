@@ -23,6 +23,9 @@ class LevelLabel extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.bold,
           letterSpacing: 1,
+          // A line box no taller than the letters: the attack line under
+          // this must not make the health panel taller than it can be.
+          height: 1,
         ),
       ),
     );

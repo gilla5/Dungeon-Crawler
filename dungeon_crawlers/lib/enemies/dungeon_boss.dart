@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/painting.dart';
 
+import '../audio/game_audio.dart';
 import '../effects/camera_shake.dart';
 import '../effects/combat_feedback.dart';
 import '../effects/slam_effect.dart';
@@ -383,6 +384,8 @@ class DungeonBoss extends SimpleEnemy with WithCollision {
       _ring?.land();
       _ring = null;
       shakeCamera(gameRef, intensity: 5);
+      // As it lands, like the shake, and not at the warning.
+      gameSounds.play(Sfx.bossSlam);
     }
     if (blow.hit) {
       // Through the hero's own life, so a raised guard halves it.
@@ -421,6 +424,7 @@ class DungeonBoss extends SimpleEnemy with WithCollision {
 
   void _onHit(AttackOriginEnum attacker, double damage, dynamic id) {
     _hurtFlash = hurtFlashTime;
+    if (attacker == AttackOriginEnum.PLAYER_OR_ALLY) gameSounds.play(Sfx.hit);
     util.showDamage(
       damage,
       config: const TextStyle(
@@ -481,6 +485,7 @@ class DungeonBoss extends SimpleEnemy with WithCollision {
     collision.bodyType = BodyType.static;
     if (!velocity.isZero()) stop();
     applyTint(paint, null);
+    gameSounds.play(Sfx.enemyDeath);
 
     if (hasGameRef) {
       shakeCamera(gameRef, intensity: 7, duration: 0.5);

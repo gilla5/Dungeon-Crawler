@@ -4,15 +4,20 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 
+import 'audio/audioplayers_game_audio.dart';
+import 'audio/game_audio.dart';
+import 'audio/sound_lifecycle.dart';
 import 'enemies/boss_status.dart';
 import 'enemies/boss_type.dart';
 import 'enemies/dungeon_boss.dart';
 import 'enemies/dungeon_enemy.dart';
 import 'enemies/enemy_spawns.dart';
 import 'enemies/enemy_type.dart';
+import 'hud/attack_label.dart';
 import 'hud/boss_health_bar.dart';
 import 'hud/controls_hint.dart';
 import 'hud/fps_counter.dart';
+import 'hud/pause_menu.dart';
 import 'hud/touch_action_buttons.dart';
 import 'hud/xp_bar.dart';
 import 'inventory/inventory.dart';
@@ -28,11 +33,41 @@ import 'save/prefs_save_store.dart';
 import 'save/run_checkpoint.dart';
 import 'settings/game_settings.dart';
 
+/// Makes what `main` plays the game's sound through: the device's audio.
+/// It is a variable so that the tests that run `main` can put a fake in its
+/// place first. The real one cannot be made where there is no audio plugin
+/// to talk to, and fails the test that tries.
+GameAudio Function() createDeviceAudio = AudioplayersGameAudio.new;
+
+/// Gives the game the device's audio. Here and nowhere else, as with the
+/// saves: no test that only shows the widgets makes a sound.
+///
+/// Nothing waits for the device to be ready, which takes loading every
+/// sound: the menus are silent anyway, and a sound asked for before then is
+/// only not heard.
+void _startAudio() {
+  try {
+    final device = createDeviceAudio();
+    gameSounds = GameSounds(
+      device,
+      settings: GameSettingsController.instance.value,
+    );
+    device.init().catchError((Object _) {
+      // Silence, then.
+    });
+  } catch (_) {
+    // No sound. The game is the same without it.
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Here and nowhere else: tests show the widgets without running this, so
   // none of them reaches the device's storage.
   gameSaves = GameSaves(PrefsSaveStore());
+  // Before the settings are read: they reach the sound as they arrive, now
+  // or late, like every later change to them.
+  _startAudio();
   try {
     // Before the first frame, so that it is drawn with the player's own
     // settings. This gives up after [GameSaves.readTimeout]: a slow or
@@ -58,6 +93,8 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
+      // Round every page: no sound while the app is in the background.
+      builder: (context, child) => SoundLifecycle(child: child!),
       home: const StartScreen(),
     );
   }
@@ -1374,12 +1411,19 @@ class _SettingsDialogState extends State<SettingsDialog>
     );
   }
 
+  /// Lets the player hear the volume the sliders are at now, before it is
+  /// saved: one blow, as loud as blows would be. Called as a volume slider
+  /// is let go, and not while it moves, which would be a blow a notch.
+  void _previewVolume(double _) {
+    gameSounds.preview(Sfx.hit, _workingSettings);
+  }
+
   Widget _buildAudioTab() {
     return ListView(
       children: [
         _buildSliderTile(
           title: 'MASTER VOLUME',
-          subtitle: 'Overall game audio and ambient sound volume',
+          subtitle: 'Everything: the dungeon ambience and every sound effect',
           icon: Icons.volume_up_rounded,
           value: _workingSettings.masterVolume,
           min: 0.0,
@@ -1391,11 +1435,12 @@ class _SettingsDialogState extends State<SettingsDialog>
               _workingSettings = _workingSettings.copyWith(masterVolume: val);
             });
           },
+          onChangeEnd: _previewVolume,
         ),
         const Divider(color: Colors.white12, height: 20),
         _buildSliderTile(
           title: 'SOUND EFFECTS (SFX)',
-          subtitle: 'Combat, step, and trap sound volume',
+          subtitle: 'Combat, pickup, level-up, victory and defeat sounds',
           icon: Icons.graphic_eq_rounded,
           value: _workingSettings.sfxVolume,
           min: 0.0,
@@ -1407,6 +1452,16 @@ class _SettingsDialogState extends State<SettingsDialog>
               _workingSettings = _workingSettings.copyWith(sfxVolume: val);
             });
           },
+          onChangeEnd: _previewVolume,
+        ),
+        const SizedBox(height: 4),
+        // What the sliders do not say for themselves. Like every setting
+        // here these take effect on SAVE & CLOSE, so the ambience that may
+        // be playing behind the dialog does not move with the slider.
+        const Text(
+          'Let go of a slider to hear a blow at that volume. '
+          'At 0% nothing is played.',
+          style: TextStyle(color: Colors.white54, fontSize: 11),
         ),
       ],
     );
@@ -1468,6 +1523,7 @@ class _SettingsDialogState extends State<SettingsDialog>
     required int divisions,
     required String valueLabel,
     required ValueChanged<double> onChanged,
+    ValueChanged<double>? onChangeEnd,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1524,6 +1580,7 @@ class _SettingsDialogState extends State<SettingsDialog>
             max: max,
             divisions: divisions,
             onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
           ),
         ),
       ],
@@ -1708,7 +1765,7 @@ class GamePage extends StatefulWidget {
   State<GamePage> createState() => _GamePageState();
 }
 
-class _GamePageState extends State<GamePage> {
+class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   late int _levelIndex = widget.levelIndex;
   late double _currentLife = _progress.maxLife;
   late double _maxLife = _progress.maxLife;
@@ -1788,16 +1845,36 @@ class _GamePageState extends State<GamePage> {
     _levelStartInventory = _inventory.snapshot();
     _levelStartProgress = _progress.snapshot();
     _inventory.addListener(_onInventoryChanged);
+    _progress.addListener(_saveRunAsItStands);
     GameSettingsController.instance.addListener(_applyLiveSettings);
+    WidgetsBinding.instance.addObserver(this);
+    // The dungeon's ambience plays for as long as a dungeon is being
+    // played: through level changes, until the run ends or the page goes.
+    gameSounds.startAmbience(this);
     // A new run takes the place of the run that was saved now, as its first
     // dungeon begins, and not when the player went to choose one.
     _saveRun();
   }
 
+  /// The app has gone to the background with a game in play: a call, the
+  /// home button, the screen turned off. The game pauses, and the player
+  /// comes back to the pause menu and not to a fight already under way.
+  ///
+  /// Bonfire stops the game itself while the app is away, but starts it
+  /// again the moment the app is back, unless it finds it paused by
+  /// someone else, as it is here.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _openPauseMenu();
+    }
+  }
+
   /// Saves the run as the level about to be played begins: the very state
-  /// TRY AGAIN goes back to. Called as each level starts and at no other
-  /// time, so that leaving and continuing cannot be used to keep a level's
-  /// potions and experience and have them again. Nothing waits for it.
+  /// TRY AGAIN goes back to. Called as each level starts, and again when
+  /// the hero dies, so that CONTINUE after a death gives what TRY AGAIN
+  /// gives. Nothing waits for it.
   void _saveRun() {
     gameSaves.saveRun(
       RunCheckpoint(
@@ -1809,9 +1886,32 @@ class _GamePageState extends State<GamePage> {
     );
   }
 
+  /// Saves the run as it stands now: this dungeon, to be started again from
+  /// its entrance, with everything the hero carries, has equipped and has
+  /// become in it so far. Called whenever the inventory or the progress
+  /// changes, so that closing the app at any moment loses none of it.
+  ///
+  /// Not once the hero has fallen or the run is won: a death puts the save
+  /// back to the dungeon's start ([_handleDeath]), and a win removes it.
+  /// What CONTINUE does not bring back is the dungeon itself: its enemies
+  /// and the items lying in it are all there again.
+  void _saveRunAsItStands() {
+    if (!mounted || _isDead || _hasWon || (_hero?.isDead ?? false)) return;
+    gameSaves.saveRun(
+      RunCheckpoint(
+        character: widget.character,
+        levelIndex: _levelIndex,
+        inventory: _inventory.snapshot(),
+        progress: _progress.snapshot(),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     GameSettingsController.instance.removeListener(_applyLiveSettings);
+    WidgetsBinding.instance.removeObserver(this);
+    gameSounds.stopAmbience(this);
     _pickupMessageTimer?.cancel();
     _inventory.dispose();
     _progress.dispose();
@@ -1857,6 +1957,7 @@ class _GamePageState extends State<GamePage> {
 
   void _onInventoryChanged() {
     _hero?.weaponDamageBonus = _inventory.damageBonus;
+    _saveRunAsItStands();
     if (mounted) setState(() {});
   }
 
@@ -1961,17 +2062,73 @@ class _GamePageState extends State<GamePage> {
 
   /// Shows a dialog with the game paused, so nothing can hurt the player
   /// while they are reading it, and resumes the game when it closes.
-  Future<T?> _showPausedDialog<T>(WidgetBuilder builder) async {
+  /// [barrierDismissible] is whether a touch outside the dialog closes it.
+  Future<T?> _showPausedDialog<T>(
+    WidgetBuilder builder, {
+    bool barrierDismissible = true,
+  }) async {
     _pausingDialogs++;
     _game?.pauseEngine();
+    // The hero lets go of the direction it was being walked in. A key held
+    // down as the dialog opens is let up while the dialog has the keyboard,
+    // so the game never hears of it, and the hero would walk on alone when
+    // the dialog closed. A key or a stick still held then is heard again.
+    _hero?.onJoystickChangeDirectional(
+      JoystickDirectionalEvent(directional: JoystickMoveDirectional.IDLE),
+    );
     try {
-      return await showDialog<T>(context: context, builder: builder);
+      return await showDialog<T>(
+        context: context,
+        barrierDismissible: barrierDismissible,
+        builder: builder,
+      );
     } finally {
       _pausingDialogs--;
       // Once the run is over the game stays stopped behind YOU DIED or
-      // VICTORY, whatever closes over it.
-      if (_pausingDialogs == 0 && !_isDead && !_hasWon) _game?.resumeEngine();
+      // VICTORY, whatever closes over it. So does the game of a page that
+      // has gone: leaving for the menu closes the dialogs it left under.
+      if (_pausingDialogs == 0 && !_isDead && !_hasWon && mounted) {
+        _game?.resumeEngine();
+      }
     }
+  }
+
+  /// Whether there is a game to pause: a level that has loaded, a hero
+  /// still alive in it, a run not yet over, and no dialog already holding
+  /// the game paused, the pause menu among them.
+  bool get _canPause {
+    final hero = _hero;
+    return hero != null &&
+        !hero.isDead &&
+        !_isDead &&
+        !_hasWon &&
+        _pausingDialogs == 0;
+  }
+
+  /// Pauses the game and shows the pause menu, if there is a game to
+  /// pause. However it is asked for, the button, the back button, Escape or
+  /// the app going to the background, and however many of them at once,
+  /// there is one menu.
+  void _openPauseMenu() {
+    if (!_canPause) return;
+    _showPausedDialog<void>(
+      (context) => PauseMenu(
+        onResume: () => _closePauseMenu(context),
+        // Each opens over the menu, which is there again when it closes,
+        // and keeps the game paused meanwhile.
+        onSettings: _openInGameSettings,
+        onQuit: _quitToMenu,
+      ),
+      barrierDismissible: false,
+    );
+  }
+
+  /// Closes the pause menu whose context is [menu], unless it has closed
+  /// already or is under something else. RESUME pressed twice must not
+  /// take the page under the menu away as well.
+  void _closePauseMenu(BuildContext menu) {
+    final route = ModalRoute.of(menu);
+    if (route != null && route.isCurrent) Navigator.of(menu).pop();
   }
 
   /// Opens the inventory panel. The game is paused while it is open.
@@ -2009,6 +2166,10 @@ class _GamePageState extends State<GamePage> {
       return;
     }
     _hasWon = true;
+    // The ambience gives way to the fanfare, and stays away: the dungeon
+    // is behind the winner.
+    gameSounds.stopAmbience(this);
+    gameSounds.play(Sfx.victory);
     // The run is finished: there is nothing left of it to continue.
     gameSaves.clearRun();
     // The run is over. Stop the game so a vent next to the exit cannot kill
@@ -2096,6 +2257,8 @@ class _GamePageState extends State<GamePage> {
       _gameWidget = null;
       _forgetBoss();
     });
+    // Back in the dungeon: death had silenced it.
+    gameSounds.startAmbience(this);
   }
 
   void _handleDeath() {
@@ -2104,6 +2267,14 @@ class _GamePageState extends State<GamePage> {
     setState(() {
       _isDead = true;
     });
+    // What was gained in the dungeon is lost with the hero: the save goes
+    // back to the dungeon's start, which is what TRY AGAIN plays and what
+    // MAIN MENU then CONTINUE plays too.
+    _saveRun();
+    // Silence under YOU DIED but for the sound of it. TRY AGAIN brings the
+    // ambience back.
+    gameSounds.stopAmbience(this);
+    gameSounds.play(Sfx.defeat);
     // The run is over until the player chooses. Stop the game so the
     // enemies do not carry on behind the dialog.
     _game?.pauseEngine();
@@ -2175,8 +2346,8 @@ class _GamePageState extends State<GamePage> {
       (context) => AlertDialog(
         title: const Text('Leave dungeon?'),
         content: const Text(
-          'The run is saved as you entered this dungeon. What you have done '
-          'in it since will be lost.',
+          'Your hero, items and level are saved. CONTINUE starts this '
+          'dungeon again from its entrance.',
         ),
         actions: [
           TextButton(
@@ -2239,16 +2410,15 @@ class _GamePageState extends State<GamePage> {
     if (settings.showVirtualJoystick) {
       controllers.add(Joystick(directional: JoystickDirectional()));
     }
-    controllers.add(
-      Keyboard(
-        config: KeyboardConfig(
-          directionalKeys: [
-            KeyboardDirectionalKeys.arrows(),
-            KeyboardDirectionalKeys.wasd(),
-          ],
-        ),
+    final keyboard = Keyboard(
+      config: KeyboardConfig(
+        directionalKeys: [
+          KeyboardDirectionalKeys.arrows(),
+          KeyboardDirectionalKeys.wasd(),
+        ],
       ),
     );
+    controllers.add(keyboard);
 
     return BonfireWidget(
       // Only a new level or a retry may rebuild the game. A setting must
@@ -2330,6 +2500,14 @@ class _GamePageState extends State<GamePage> {
       globalForces: GlobalForcesSettings(),
       onReady: (game) {
         _game = game;
+        // Escape pauses. The listener goes on only now: as the game loads,
+        // Bonfire gives the hero to every controller that has no listener
+        // yet, and a keyboard that came with one would not move the hero.
+        keyboard.addObserver(
+          PauseKeyListener(() {
+            if (isCurrent()) _openPauseMenu();
+          }),
+        );
         // Settings may have changed while the level loaded.
         _applyLiveSettings();
         // A dialog opened while the level loaded.
@@ -2341,6 +2519,19 @@ class _GamePageState extends State<GamePage> {
 
   @override
   Widget build(BuildContext context) {
+    // The system back button never leaves a dungeon by itself: it pauses.
+    // Leaving is QUIT TO MENU, which asks first. Under a dialog this is not
+    // asked at all: back goes to the dialog, and closes the pause menu.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _openPauseMenu();
+      },
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final level = _levels[_levelIndex];
 
     return Scaffold(
@@ -2370,8 +2561,17 @@ class _GamePageState extends State<GamePage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
+                          // Flexible, and the level's name in it: with four
+                          // buttons a screen 360 wide has 140 left for the
+                          // name, which gives way before the row overflows.
+                          Flexible(child: Row(
                             children: [
+                              IconButton(
+                                onPressed: _openPauseMenu,
+                                tooltip: 'Pause',
+                                color: const Color(0xFFE7D2A4),
+                                icon: const Icon(Icons.pause_rounded),
+                              ),
                               IconButton(
                                 onPressed: _quitToMenu,
                                 tooltip: 'Quit to main menu',
@@ -2395,7 +2595,7 @@ class _GamePageState extends State<GamePage> {
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              ConstrainedBox(
+                              Flexible(child: ConstrainedBox(
                                 constraints: const BoxConstraints(maxWidth: 160),
                                 child: Text(
                                   level.name,
@@ -2408,9 +2608,9 @@ class _GamePageState extends State<GamePage> {
                                     shadows: [Shadow(blurRadius: 4, color: Colors.black)],
                                   ),
                                 ),
-                              ),
+                              )),
                             ],
-                          ),
+                          )),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -2479,6 +2679,12 @@ class _GamePageState extends State<GamePage> {
                                   ),
                                   const SizedBox(height: 2),
                                   LevelLabel(progress: _progress),
+                                  const SizedBox(height: 1),
+                                  AttackLabel(
+                                    attackStat: widget.character.attackStat,
+                                    inventory: _inventory,
+                                    progress: _progress,
+                                  ),
                                 ],
                               ),
                             ],

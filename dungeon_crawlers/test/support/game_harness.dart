@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:bonfire/base/listener_game_widget.dart';
 import 'package:bonfire/bonfire.dart';
 import 'package:bonfire/map/util/map_assets_manager.dart';
+import 'package:dungeon_crawlers/audio/game_audio.dart';
 import 'package:dungeon_crawlers/enemies/boss_type.dart';
 import 'package:dungeon_crawlers/enemies/dungeon_boss.dart';
 import 'package:dungeon_crawlers/enemies/dungeon_enemy.dart';
@@ -19,9 +20,14 @@ import 'package:dungeon_crawlers/save/game_saves.dart';
 import 'package:dungeon_crawlers/save/run_checkpoint.dart';
 import 'package:dungeon_crawlers/save/run_save.dart';
 import 'package:dungeon_crawlers/save/save_store.dart';
+import 'package:dungeon_crawlers/settings/game_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'recording_audio.dart';
+
+export 'recording_audio.dart';
 
 /// The Molten Depths: the last level and the smaller map, so it loads faster.
 const lastLevelIndex = 1;
@@ -194,6 +200,31 @@ RunSave? savedRunIn(MemorySaveStore store) {
   );
 }
 
+/// Gives the game a new [RecordingAudio] to play through, as `main` gives
+/// it the device's, and returns it. [pumpGamePage] and [pumpApp] do this
+/// for every test, so that no test hears what the one before it played;
+/// [audioOf] finds it again.
+///
+/// The settings in force are the volumes it starts with, and the gaps
+/// between sounds are counted on the test's clock: the time that
+/// `tester.pump` moves, which is the time the game under test runs on.
+RecordingAudio useRecordingAudio(WidgetTester tester) {
+  final audio = RecordingAudio();
+  gameSounds = GameSounds(
+    audio,
+    settings: GameSettingsController.instance.value,
+    clock: () =>
+        tester.binding.clock.now().microsecondsSinceEpoch /
+        Duration.microsecondsPerSecond,
+  );
+  return audio;
+}
+
+/// What the game has asked to be played since the test's page was shown.
+RecordingAudio audioOf(WidgetTester tester) {
+  return gameSounds.device as RecordingAudio;
+}
+
 /// Empties the image and sprite caches. They are static, and a load left
 /// unfinished by an earlier test in the same file would never complete in
 /// the next one.
@@ -231,6 +262,7 @@ Future<BonfireGame> waitForLevel(WidgetTester tester, int levelIndex) async {
 Future<void> pumpApp(WidgetTester tester, {required SaveStore saveStore}) async {
   clearGameCaches();
   useSaveStore(saveStore);
+  useRecordingAudio(tester);
   await tester.pumpWidget(const MyApp());
   // No real time is waited for here, as [runFrames] would: nothing on the
   // menus needs it, and with the start screen's blurred background on show
@@ -247,7 +279,7 @@ Future<void> pumpApp(WidgetTester tester, {required SaveStore saveStore}) async 
 /// unless given. The page saves to [saveStore], which is a new, empty one
 /// unless given, so that no test finds a run saved by the test before it;
 /// or through [saves], for a test that needs to say how long a write may
-/// take.
+/// take. What the page plays goes to a new [RecordingAudio]: see [audioOf].
 Future<BonfireGame> pumpGamePage(
   WidgetTester tester, {
   int levelIndex = lastLevelIndex,
@@ -260,6 +292,7 @@ Future<BonfireGame> pumpGamePage(
 }) async {
   clearGameCaches();
   gameSaves = saves ?? GameSaves(saveStore ?? MemorySaveStore());
+  useRecordingAudio(tester);
 
   await tester.pumpWidget(
     MaterialApp(

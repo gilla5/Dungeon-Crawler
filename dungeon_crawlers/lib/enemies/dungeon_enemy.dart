@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/painting.dart';
 
+import '../audio/game_audio.dart';
 import '../effects/combat_feedback.dart';
 import '../effects/slash_effect.dart';
 import '../inventory/inventory.dart';
@@ -268,6 +269,9 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
 
   void _onHit(AttackOriginEnum attacker, double damage, dynamic id) {
     _hurtFlash = hurtFlashTime;
+    // The sound of the hero's blow landing. One swing that lands on three
+    // enemies asks for it three times, and is heard once.
+    if (attacker == AttackOriginEnum.PLAYER_OR_ALLY) gameSounds.play(Sfx.hit);
     util.showDamage(
       damage,
       config: const TextStyle(
@@ -291,6 +295,7 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
     brain.die();
     _halt();
     applyTint(paint, null);
+    gameSounds.play(Sfx.enemyDeath);
     onDefeated?.call(type);
 
     final onPickup = this.onPickup;

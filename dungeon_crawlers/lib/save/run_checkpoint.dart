@@ -3,11 +3,16 @@ import '../player/playable_character.dart';
 import '../progression/hero_progress.dart';
 import 'run_save.dart';
 
-/// A run as one of its dungeons began: who is playing, which dungeon, and
-/// what the hero carried and had become on walking in. It is what TRY AGAIN
-/// goes back to, and so it is what is saved: CONTINUE starts that dungeon
-/// again from its beginning. Nothing later is saved, or leaving and coming
-/// back would be a way to have a dungeon's potions and experience twice.
+/// A run at one moment: who is playing, which dungeon, and what the hero
+/// carries and has become. CONTINUE starts that dungeon again from its
+/// entrance with all of it.
+///
+/// The game page saves one as each dungeon begins and again whenever the
+/// inventory or the hero's level and experience change, so closing the app
+/// loses nothing the hero had. A death puts the save back to the one taken
+/// as the dungeon began, which is also what TRY AGAIN goes back to. The
+/// dungeon itself is not saved: its enemies and items are all there again
+/// on CONTINUE.
 class RunCheckpoint {
   const RunCheckpoint({
     required this.character,

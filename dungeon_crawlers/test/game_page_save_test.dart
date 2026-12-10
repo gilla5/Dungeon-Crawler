@@ -151,9 +151,9 @@ void main() {
   }
 
   group('starting a run', () {
-    testWidgets('in the first dungeon saves it, and nothing done in the '
-        'dungeon after that changes the save: not a pickup, a kill, a death '
-        'or TRY AGAIN', (tester) async {
+    testWidgets('in the first dungeon saves it; a pickup and a kill there '
+        'are saved as they happen; a death puts the save back to the '
+        'dungeon\'s start, which is what TRY AGAIN plays', (tester) async {
       final store = MemorySaveStore();
       final game = await pumpGamePage(
         tester,
@@ -165,14 +165,34 @@ void main() {
       expect(savedRunIn(store), asEntered);
 
       await pickUp(tester, game, healthPotion);
+      expect(
+        savedRunIn(store),
+        const RunSave(heroId: 'soldier', dungeonIndex: _nightVault, potions: 1),
+        reason: 'a pickup is saved at once',
+      );
       kill(enemiesOf(game).first);
       await pumpFrames(tester, 2);
       expect(potionBadge(tester).isLabelVisible, isTrue);
-      expect(progressOf(tester).xp, greaterThan(0));
-      expect(savedRunIn(store), asEntered, reason: 'nothing is saved mid-level');
+      final progress = progressOf(tester).snapshot();
+      expect(progress.xp, greaterThan(0));
+      expect(
+        savedRunIn(store),
+        RunSave(
+          heroId: 'soldier',
+          dungeonIndex: _nightVault,
+          potions: 1,
+          level: progress.level,
+          xp: progress.xp,
+        ),
+        reason: 'experience is saved at once',
+      );
 
       await die(tester, game);
-      expect(savedRunIn(store), asEntered, reason: 'dying keeps the save');
+      expect(
+        savedRunIn(store),
+        asEntered,
+        reason: 'what the hero gained in the dungeon is lost with it',
+      );
 
       await tester.tap(find.text('TRY AGAIN'));
       await waitForNewGame(tester, after: game, levelIndex: _nightVault);
@@ -243,9 +263,10 @@ void main() {
   });
 
   testWidgets('reaching the second dungeon saves the run again with what '
-      'the hero carries and has become; that save survives a death, TRY '
-      'AGAIN and leaving for the menu, where CONTINUE then goes back to '
-      'it', (tester) async {
+      'the hero carries and has become; what is picked up there is saved as '
+      'it happens, until a death puts it back; a weapon equipped there and '
+      'the potions carried survive leaving for the menu, and CONTINUE '
+      'starts the dungeon again with them', (tester) async {
     final store = MemorySaveStore();
     final vault = await pumpGamePage(
       tester,
@@ -279,11 +300,22 @@ void main() {
     );
     expect(savedRunIn(store), asEntered);
 
-    // What is found and done in the depths is not saved.
+    // What is found in the depths is saved as it is found.
     await pickUp(tester, depths, emberBlade);
     await pickUp(tester, depths, healthPotion);
-    expect(savedRunIn(store), asEntered);
+    expect(
+      savedRunIn(store),
+      RunSave(
+        heroId: 'dark_knight',
+        dungeonIndex: _moltenDepths,
+        potions: 2,
+        weaponIds: const ['ember_blade'],
+        level: carried.level,
+        xp: carried.xp,
+      ),
+    );
 
+    // A death loses it, and TRY AGAIN plays what the save then holds.
     await die(tester, depths);
     expect(savedRunIn(store), asEntered);
     await tester.tap(find.text('TRY AGAIN'));
@@ -292,14 +324,33 @@ void main() {
     expect(potionsShown(tester), '1');
     expect(progressOf(tester).snapshot(), carried);
 
-    // Leave for the menu in the middle of the dungeon.
+    // The blade again, equipped this time from the inventory, and a potion;
+    // then leave for the menu in the middle of the dungeon.
+    await pickUp(tester, retry, emberBlade);
+    await tester.tap(find.byTooltip('Inventory'));
+    await runFrames(tester, 20);
+    await tester.tap(find.text('EQUIP'));
+    await runFrames(tester, 5);
+    await tester.tap(find.text('CLOSE'));
+    await runFrames(tester, 20);
     await pickUp(tester, retry, healthPotion);
+    final asLeft = RunSave(
+      heroId: 'dark_knight',
+      dungeonIndex: _moltenDepths,
+      potions: 2,
+      weaponIds: const ['ember_blade'],
+      equippedWeaponId: 'ember_blade',
+      level: carried.level,
+      xp: carried.xp,
+    );
+    expect(savedRunIn(store), asLeft);
+
     await tester.tap(find.byTooltip('Quit to main menu'));
     await runFrames(tester, 20);
     await tester.tap(find.text('LEAVE'));
     await waitForStartScreen(tester);
 
-    expect(savedRunIn(store), asEntered);
+    expect(savedRunIn(store), asLeft);
     expect(find.text('CONTINUE'), findsOneWidget);
     expect(
       find.text(
@@ -308,15 +359,81 @@ void main() {
       findsOneWidget,
     );
 
-    // And back in: the dungeon from its beginning, as it was entered.
+    // And back in: the dungeon from its entrance, with what was carried.
     final continued = await continueRun(tester, _moltenDepths);
+    final hero = heroOf(continued);
 
     expect(continued, isNot(same(retry)));
     expect(find.text('The Molten Depths'), findsOneWidget);
-    expect(potionsShown(tester), '1');
+    expect(potionsShown(tester), '2');
     expect(progressOf(tester).snapshot(), carried);
-    expect(heroOf(continued).life.value, HeroProgress.maxLifeAt(carried.level));
-    expect(savedRunIn(store), asEntered);
+    expect(hero.life.value, HeroProgress.maxLifeAt(carried.level));
+    expect(hero.weaponDamageBonus, emberBlade.damageBonus);
+    expect(
+      hero.attackDamage,
+      25 + emberBlade.damageBonus + HeroProgress.damageBonusAt(carried.level),
+    );
+    expect(savedRunIn(store), asLeft);
+  });
+
+  group('saving as it happens', () {
+    testWidgets('a potion used and a weapon unequipped from the inventory '
+        'are saved at once', (tester) async {
+      final store = MemorySaveStore();
+      final game = await pumpGamePage(
+        tester,
+        saveStore: store,
+        startingInventory: const InventorySnapshot(
+          potions: 2,
+          weapons: [emberBlade],
+          equippedWeapon: emberBlade,
+        ),
+      );
+      heroOf(game).life.handleAttack(AttackOriginEnum.WORLD, 50, 'test');
+      await pumpFrames(tester, 2);
+
+      await tester.tap(find.byTooltip('Inventory'));
+      await runFrames(tester, 20);
+      await tester.tap(find.text('USE'));
+      await runFrames(tester, 5);
+      expect(
+        savedRunIn(store),
+        const RunSave(
+          heroId: 'dark_knight',
+          dungeonIndex: _moltenDepths,
+          potions: 1,
+          weaponIds: ['ember_blade'],
+          equippedWeaponId: 'ember_blade',
+        ),
+      );
+
+      await tester.tap(find.text('UNEQUIP'));
+      await runFrames(tester, 5);
+      expect(
+        savedRunIn(store),
+        const RunSave(
+          heroId: 'dark_knight',
+          dungeonIndex: _moltenDepths,
+          potions: 1,
+          weaponIds: ['ember_blade'],
+        ),
+      );
+    });
+
+    testWidgets('nothing is saved once the run is won, not even a pickup '
+        'that comes after VICTORY', (tester) async {
+      final store = MemorySaveStore();
+      final game = await pumpGamePage(tester, saveStore: store);
+
+      reachExit(game);
+      await runFrames(tester, 20);
+      expect(find.text('VICTORY'), findsOneWidget);
+      expect(store.data.containsKey(GameSaves.runKey), isFalse);
+
+      game.query<ItemPickup>().first.onPickup(healthPotion);
+      await runFrames(tester, 5);
+      expect(store.data.containsKey(GameSaves.runKey), isFalse);
+    });
   });
 
   group('a run that ends', () {
@@ -415,8 +532,13 @@ void main() {
       // Continuing is not progress: the save is what it was.
       expect(savedRunIn(store), saved);
 
-      // Back out of the game, and the run is still there to continue.
+      // Back out of the game, and the run is still there to continue. The
+      // back button pauses now, and the way out is through the pause menu.
       await tester.binding.handlePopRoute();
+      await runFrames(tester, 20);
+      await tester.tap(find.text('QUIT TO MENU'));
+      await runFrames(tester, 20);
+      await tester.tap(find.text('LEAVE'));
       await waitForStartScreen(tester);
       expect(find.text('CONTINUE'), findsOneWidget);
       expect(savedRunIn(store), saved);
@@ -565,10 +687,14 @@ void main() {
     );
 
     // The start screen under all this was built before there was a save.
+    // The back button no longer goes down to it: it pauses, and leaving
+    // through the pause menu shows a start screen that reads the save.
     await tester.binding.handlePopRoute();
-    await turnPage(tester);
-    await tester.binding.handlePopRoute();
-    await turnPage(tester);
+    await runFrames(tester, 20);
+    await tester.tap(find.text('QUIT TO MENU'));
+    await runFrames(tester, 20);
+    await tester.tap(find.text('LEAVE'));
+    await waitForStartScreen(tester);
     expect(find.text('PLAY'), findsOneWidget);
     expect(find.text('CONTINUE'), findsOneWidget);
     expect(

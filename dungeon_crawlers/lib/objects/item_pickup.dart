@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:bonfire/bonfire.dart';
 
+import '../audio/game_audio.dart';
 import '../inventory/inventory.dart';
 
 /// An item lying on the floor. Walking onto it calls [onPickup] once and
@@ -30,6 +31,7 @@ class ItemPickup extends GameDecoration with WithSensor<Player> {
     sensor.onContactListener((player) {
       if (_taken || player.isDead) return;
       _taken = true;
+      gameSounds.play(Sfx.pickup);
       onPickup(item);
       removeFromParent();
     });

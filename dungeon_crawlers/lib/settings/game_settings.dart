@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../audio/game_audio.dart';
 import '../save/game_saves.dart';
 import 'game_settings_model.dart';
 
@@ -7,7 +8,13 @@ export 'game_settings_model.dart';
 
 /// Global controller managing game settings state.
 class GameSettingsController extends ValueNotifier<GameSettings> {
-  GameSettingsController._() : super(const GameSettings());
+  GameSettingsController._() : super(const GameSettings()) {
+    // The sound follows the settings from here, whoever changes them
+    // and however they are changed: the dialog, the load at start-up, or a
+    // slow store's late answer to that. It is [gameSounds] as it is at
+    // each change, because `main` and the tests replace it.
+    addListener(() => gameSounds.applySettings(value));
+  }
 
   /// A controller apart from [instance], holding the defaults as a newly
   /// started app does: for testing what [load] brings back.

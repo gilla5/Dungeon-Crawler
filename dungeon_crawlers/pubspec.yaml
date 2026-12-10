@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   bonfire: ^4.0.0
   shared_preferences: ^2.5.6
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,7 @@ flutter:
     - assets/images/molten_depths/
     - assets/images/menu/
     - assets/images/characters/
+    - assets/audio/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/services.dart';
 
+import '../audio/game_audio.dart';
 import '../effects/combat_feedback.dart';
 import '../effects/slash_effect.dart';
 import '../settings/game_settings.dart';
@@ -64,6 +65,8 @@ class HeroPlayer extends SimplePlayer with WithCollision {
           ? _combat.damageTaken(damage)
           : null;
       _hurtFlash = hurtFlashTime;
+      // Guarded or not: a blow on a raised guard is still heard.
+      gameSounds.play(Sfx.playerHurt);
       _playHurtAnimation();
     });
 
@@ -136,6 +139,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
       life.update(current + gained, verifyDieOrRevive: false);
     }
     _levelUpGlow = levelUpGlowTime;
+    gameSounds.play(Sfx.levelUp);
     onLifeUpdate?.call(life.value, life.max);
   }
 
@@ -285,6 +289,10 @@ class HeroPlayer extends SimplePlayer with WithCollision {
 
   Future<void> execAttack() async {
     if (_isDead || !_combat.startAttack()) return;
+    // Here, where the blow is certain, and before anything is waited for:
+    // a blow refused by the cooldown makes no sound, and one that is not
+    // refused sounds at the press.
+    gameSounds.play(Sfx.swordSwing);
 
     if (character.attackAsset != null) {
       final anim = await _loadAnimation(

@@ -25,10 +25,10 @@ class BossHealthBar extends StatelessWidget {
   /// The margin the rest of the page's HUD keeps from the screen's edges.
   static const double _margin = 12;
 
-  /// How far from the left margin the top row of the HUD can reach: three
+  /// How far from the left margin the top row of the HUD can reach: four
   /// buttons of 48, a gap of 4 and a level name of at most 160, and then a
   /// gap of 12 before this bar.
-  static const double _topRowWidth = 3 * 48 + 4 + 160 + 12;
+  static const double _topRowWidth = 4 * 48 + 4 + 160 + 12;
 
   /// The bar is never wider than this, and goes beside the top row only
   /// when it can be at least [_leastBeside] wide there.
@@ -37,10 +37,10 @@ class BossHealthBar extends StatelessWidget {
 
   /// How far down the bar starts: centred on the 48-pixel row of buttons,
   /// or clear of the health panel and the message under it, which end
-  /// about 132 below the top margin now that the panel has the experience
-  /// bar in it.
+  /// about 140 below the top margin now that the panel has the experience
+  /// bar and the attack line in it.
   static const double _topBesideButtons = 5;
-  static const double _topBelowMessages = 138;
+  static const double _topBelowMessages = 146;
 
   @override
   Widget build(BuildContext context) {
