@@ -1,5 +1,3 @@
-import 'dart:async' as async;
-
 import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 
@@ -14,6 +12,7 @@ import '../hud/controls_hint.dart';
 import '../hud/fps_counter.dart';
 import '../hud/health_panel.dart';
 import '../hud/hud_message_line.dart';
+import '../hud/hud_messages.dart';
 import '../hud/hud_top_bar.dart';
 import '../hud/pause_menu.dart';
 import '../hud/touch_action_buttons.dart';
@@ -94,16 +93,12 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   /// Cleared when the level changes or is retried, so that the next build
   /// starts a new game with everything back in place.
   Widget? _gameWidget;
-  String? _pickupMessage;
-  async.Timer? _pickupMessageTimer;
 
-  /// A line waiting for the one on screen to have had its two seconds: the
-  /// level the boss's death was worth, behind the news that the exit is
-  /// open. It is kept here and not in the timer so that a message shown
-  /// meanwhile puts it off and does not lose it. The boss always leaves a
-  /// potion where the hero is standing, and 'Picked up Health Potion' would
-  /// otherwise be the last the player heard of the largest award there is.
-  String? _queuedMessage;
+  /// The line under the health bar. A run that has ended is told nothing
+  /// more than what is already on it.
+  late final HudMessages _messages = HudMessages(
+    mayGoOn: () => !_isDead && !_hasWon,
+  );
 
   /// How the fight with the level's boss stands, for the bar on the HUD:
   /// null until the boss notices the hero, and again once it is dead. It
@@ -137,6 +132,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     _levelStartProgress = _progress.snapshot();
     _inventory.addListener(_onInventoryChanged);
     _progress.addListener(_saveRunAsItStands);
+    _messages.addListener(_onMessagesChanged);
     GameSettingsController.instance.addListener(_applyLiveSettings);
     WidgetsBinding.instance.addObserver(this);
     // The dungeon's ambience plays for as long as a dungeon is being
@@ -203,7 +199,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     GameSettingsController.instance.removeListener(_applyLiveSettings);
     WidgetsBinding.instance.removeObserver(this);
     gameSounds.stopAmbience(this);
-    _pickupMessageTimer?.cancel();
+    _messages.dispose();
     _inventory.dispose();
     _progress.dispose();
     _bossStatus.dispose();
@@ -271,8 +267,10 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   void _handlePickup(GameItem item) {
     if (!mounted) return;
     _inventory.add(item);
-    _showMessage('Picked up ${item.name}');
+    _messages.show('Picked up ${item.name}');
   }
+
+  void _onMessagesChanged() => setState(() {});
 
   /// Called by an enemy as it dies.
   void _handleEnemyDefeated(EnemyType type) {
@@ -280,8 +278,8 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     final levelUp = _awardXp(type.xpReward);
     // The newer level is the one to tell. An older one still waiting its
     // turn would come after it and seem to take it back.
-    if (levelUp != null) _queuedMessage = null;
-    _showMessage(levelUp ?? '${type.name} defeated');
+    if (levelUp != null) _messages.dropWaiting();
+    _messages.show(levelUp ?? '${type.name} defeated');
   }
 
   /// Gives the hero [amount] experience for a kill. Returns what to tell
@@ -307,7 +305,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     final before = _bossStatus.value;
     _bossStatus.value = status;
     if (status.enraged && !(before?.enraged ?? false)) {
-      _showMessage('${status.name} is enraged');
+      _messages.show('${status.name} is enraged');
     }
   }
 
@@ -316,7 +314,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     _bossDefeated = true;
     _bossStatus.value = null;
     // The open exit first: it is what the player has to act on.
-    _showMessage(
+    _messages.show(
       '${type.name} defeated. The exit is open.',
       followedBy: _awardXp(type.xpReward),
     );
@@ -327,26 +325,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
   void _forgetBoss() {
     _bossDefeated = false;
     _bossStatus.value = null;
-  }
-
-  /// Shows [message] under the health bar for two seconds, and then
-  /// [followedBy] for two more if there is one. A message shown meanwhile
-  /// takes the place of [message] only: what was to follow comes after it
-  /// instead. A run that has ended is told nothing more.
-  void _showMessage(String message, {String? followedBy}) {
-    _pickupMessageTimer?.cancel();
-    if (followedBy != null) _queuedMessage = followedBy;
-    setState(() => _pickupMessage = message);
-    _pickupMessageTimer = async.Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      final next = _queuedMessage;
-      _queuedMessage = null;
-      if (next != null && !_isDead && !_hasWon) {
-        _showMessage(next);
-      } else {
-        setState(() => _pickupMessage = null);
-      }
-    });
   }
 
   void _usePotion() {
@@ -549,10 +527,8 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     _progress.restore(_levelStartProgress);
     // Whatever the failed attempt was saying, or was about to say, goes
     // with it: the level it announced has just been taken back.
-    _pickupMessageTimer?.cancel();
-    _queuedMessage = null;
+    _messages.clear();
     setState(() {
-      _pickupMessage = null;
       _isDead = false;
       _currentLife = _progress.maxLife;
       _maxLife = _progress.maxLife;
@@ -709,7 +685,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
             ? null
             : () {
                 if (!isCurrent()) return;
-                _showMessage('The exit is sealed. Defeat the ${boss.name}.');
+                _messages.show('The exit is sealed. Defeat the ${boss.name}.');
               },
       ),
       playerControllers: controllers,
@@ -859,7 +835,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                           inventory: _inventory,
                         ),
                       ),
-                      if (_pickupMessage case final message?)
+                      if (_messages.current case final message?)
                         HudMessageLine(text: message),
                       const Spacer(),
                       if (settings.showHints)
