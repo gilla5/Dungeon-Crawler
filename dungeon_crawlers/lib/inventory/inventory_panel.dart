@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../hud/life_text.dart';
 import '../progression/hero_progress.dart';
 import 'inventory.dart';
 
@@ -136,7 +137,7 @@ class InventoryPanel extends StatelessWidget {
           ),
         const SizedBox(height: 8),
         Text(
-          'Health: ${life.toInt()}/${max.toInt()}',
+          'Health: ${lifeText(life, max)}',
           style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
       ],

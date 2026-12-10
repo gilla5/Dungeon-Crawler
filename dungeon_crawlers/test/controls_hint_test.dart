@@ -22,4 +22,14 @@ void main() {
     expect(hint, contains('Space'));
     expect(hint, isNot(contains('Joystick')));
   });
+
+  test('the keyboard hint names every key the game answers to in a fight', () {
+    final hint = controlsHint(touchControls: false);
+
+    // Shift or F blocks; Escape pauses.
+    expect(hint, contains('Shift'));
+    expect(hint, contains('block'));
+    expect(hint, contains('Esc'));
+    expect(hint, contains('pause'));
+  });
 }

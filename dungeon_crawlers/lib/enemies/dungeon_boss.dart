@@ -104,11 +104,8 @@ class DungeonBoss extends SimpleEnemy with WithCollision {
   static const double deathTime = 1.2;
 
   /// No hero's blow comes from further than this from the box it lands on,
-  /// in world pixels. The blow is a box 0.6 of the hero's sprite, 60 pixels
-  /// at its longest, turned to face the way the hero does, with its middle
-  /// 23.5 pixels from the middle of the hero: that and half its diagonal
-  /// are 63.4.
-  static const double heroReach = 64;
+  /// in world pixels: the same as for any enemy.
+  static const double heroReach = DungeonEnemy.heroReach;
 
   /// How far the boss leans away from the hero by the end of a wind-up, and
   /// how far it rises off the floor by the end of a slam's warning.

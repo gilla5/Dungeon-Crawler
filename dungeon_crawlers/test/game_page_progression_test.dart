@@ -935,6 +935,43 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // Narrower still: the narrowest phones, and a window on a desktop
+    // dragged as thin as it goes. The panel gives way and does not
+    // overflow; the life count is never what gives.
+    for (final width in const [320.0, 300.0]) {
+      testWidgets('fit a screen ${width.toInt()} wide beside the longest name '
+          'there is, at the highest level', (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final longest = playableCharacters.reduce(
+          (a, b) => a.name.length >= b.name.length ? a : b,
+        );
+
+        await pumpGamePage(
+          tester,
+          character: longest,
+          startingProgress: const ProgressSnapshot(
+            level: HeroProgress.maxLevel,
+          ),
+        );
+
+        final panel = tester.getRect(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.favorite_rounded),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(find.text('170/170'), findsOneWidget);
+        expect(find.text('LV 8'), findsOneWidget);
+        expect(panel.left, greaterThanOrEqualTo(0));
+        expect(panel.right, lessThanOrEqualTo(width));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     for (final screen in const [Size(360, 640), Size(640, 360)]) {
       // What the narrow screen can be held to is less: see where the panel
       // is compared with the FPS counter below.

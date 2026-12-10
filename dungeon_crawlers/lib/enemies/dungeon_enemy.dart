@@ -74,6 +74,13 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
   /// type's [EnemyType.knockback].
   static const double knockbackTime = 0.1;
 
+  /// No hero's blow comes from further than this from the box it lands on,
+  /// in world pixels. The blow is a box 0.6 of the hero's sprite, 60 pixels
+  /// at its longest, turned to face the way the hero does, with its middle
+  /// 23.5 pixels from the middle of the hero: that and half its diagonal
+  /// are 63.4.
+  static const double heroReach = 64;
+
   /// How far the enemy leans away from the hero by the end of its wind-up.
   static const double _rearBack = 4;
 
@@ -181,7 +188,10 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
         ? Vector2.zero()
         : hero.rectCollision.center.toVector2() - bodyCentre;
     final distance = toHero.length;
-    final awake = hero != null && !hero.isDead && _isOnScreen;
+    final awake =
+        hero != null &&
+        !hero.isDead &&
+        (_isOnScreen || _isInReachOf(hero.rectCollision.center));
 
     final before = brain.state;
     final struck = brain.tick(dt, distance: distance, awake: awake);
@@ -216,6 +226,19 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
   /// moved while off screen would walk through them. It does nothing there.
   bool get _isOnScreen {
     return gameRef.camera.visibleWorldRect.overlaps(rectCollision);
+  }
+
+  /// Whether a hero whose body is centred on [heroAt] is near enough to
+  /// hit the enemy. Such an enemy is awake whether it is on screen or not.
+  ///
+  /// It can be off screen and in reach: zoomed in on a tall, narrow window
+  /// the screen can show less than a blow's length either side of the
+  /// hero, and the camera
+  /// trails behind a hero on the move. An enemy that slept through that
+  /// could be killed without lifting a hand. The walls are there for it to
+  /// move among, as they are for the boss.
+  bool _isInReachOf(Offset heroAt) {
+    return rectAttackable().inflate(heroReach).contains(heroAt);
   }
 
   void _halt() {

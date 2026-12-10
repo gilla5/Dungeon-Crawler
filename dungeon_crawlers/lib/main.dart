@@ -17,6 +17,7 @@ import 'hud/attack_label.dart';
 import 'hud/boss_health_bar.dart';
 import 'hud/controls_hint.dart';
 import 'hud/fps_counter.dart';
+import 'hud/life_text.dart';
 import 'hud/pause_menu.dart';
 import 'hud/touch_action_buttons.dart';
 import 'hud/xp_bar.dart';
@@ -1928,12 +1929,28 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     final settings = GameSettingsController.instance.value;
     _showJoystick(game, show: settings.showVirtualJoystick);
 
+    _applyCameraZoom(game, settings);
+  }
+
+  void _applyCameraZoom(BonfireGameInterface game, GameSettings settings) {
     final zoom = _cameraZoomFor(settings);
     if ((game.camera.zoom - zoom).abs() > 0.0001) {
       game.camera.zoom = zoom;
       // How far the camera may travel depends on how much of the map it shows.
       game.camera.updateBoundsAndZoomFit();
     }
+  }
+
+  /// The zoom is worked out from the size of the screen, and Bonfire takes
+  /// it only when the game is made. A window resized or a phone turned
+  /// changes the screen, and reaches the page here: the camera is set again
+  /// so that it still shows 16 tiles across.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final game = _game;
+    if (game == null) return;
+    _applyCameraZoom(game, GameSettingsController.instance.value);
   }
 
   double _cameraZoomFor(GameSettings settings) {
@@ -2632,12 +2649,17 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
-                              Column(
+                              // Flexible: on a screen too narrow for it all,
+                              // the name and the two bars give way, and the
+                              // life count beside them does not.
+                              Flexible(child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
                                     widget.character.name.toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       color: widget.character.accentColor,
                                       fontWeight: FontWeight.bold,
@@ -2663,14 +2685,14 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                                   const SizedBox(height: 3),
                                   XpBar(progress: _progress),
                                 ],
-                              ),
+                              )),
                               const SizedBox(width: 10),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    '${_currentLife.toInt()}/${_maxLife.toInt()}',
+                                    lifeText(_currentLife, _maxLife),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 12,

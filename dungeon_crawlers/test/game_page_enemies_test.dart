@@ -566,6 +566,38 @@ void main() {
       expect(enemy.position.y, greaterThan(place.y + 40));
     });
 
+    testWidgets('off screen but within the hero\'s blow, fights back', (
+      tester,
+    ) async {
+      // A tall, narrow window with the camera zoom at its highest: the
+      // screen shows 48 px either side of the hero, and the blow reaches
+      // further than that. (On a wider screen it never does.)
+      tester.view.physicalSize = const Size(340, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final settings = GameSettingsController.instance;
+      settings.update(settings.value.copyWith(cameraZoom: 1.5));
+      final game = await pumpGamePage(tester);
+      final hero = heroOf(game);
+      await placeHero(tester, game, hero.rectCollision.center.toVector2());
+
+      final enemy = await addEnemy(tester, game, offset: Vector2(40, 0));
+      // Just past the right of the screen.
+      enemy.position.x +=
+          game.camera.visibleWorldRect.right + 1 - enemy.rectCollision.left;
+      expect(
+        game.camera.visibleWorldRect.overlaps(enemy.rectCollision),
+        isFalse,
+      );
+      final place = enemy.position.clone();
+
+      await strike(tester, game, enemy);
+      await pumpFrames(tester, 30);
+
+      expect(enemy.brain.state, isNot(EnemyState.idle));
+      expect(enemy.position, isNot(place));
+    });
+
     testWidgets('gives up when the hero dies', (tester) async {
       final game = await pumpGamePage(tester);
       final hero = heroOf(game);
