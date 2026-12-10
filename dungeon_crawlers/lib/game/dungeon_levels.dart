@@ -74,6 +74,7 @@ final dungeonLevels = <DungeonLevel>[
     spawnPosition: Vector2(25, 56) * dungeonTileSize,
     mapTileSize: dungeonTileSize,
     enemies: nightVaultEnemySpawns,
+    boss: vaultKeeper,
   ),
   DungeonLevel(
     name: 'The Molten Depths',

@@ -18,7 +18,12 @@ int _worth(Iterable<EnemySpawn> spawns) {
 // two dungeons, the level that buys, and what that level does to the fight
 // with the Forge Warden.
 void main() {
-  final vault = _worth(nightVaultEnemySpawns);
+  final vaultEnemies = _worth(nightVaultEnemySpawns);
+  final vaultHelp = _worth(vaultKeeper.summons);
+
+  /// Everything in The Night Vault: its enemies, the Vault Keeper and the
+  /// two it calls in.
+  final vault = vaultEnemies + vaultHelp + vaultKeeper.xpReward;
   final depths = _worth(moltenDepthsEnemySpawns);
   final help = _worth(forgeWarden.summons);
 
@@ -30,24 +35,29 @@ void main() {
   const arrivalLevel = 4;
 
   group('the experience there is to earn', () {
-    test('is 271 in The Night Vault and 154 in The Molten Depths before the '
-        'boss', () {
-      expect(vault, 271);
+    test('is 281 in The Night Vault, with 36 from the two sentries the Vault '
+        'Keeper calls in and 45 from the Keeper, and 154 in The Molten '
+        'Depths before the boss', () {
+      expect(vaultEnemies, 200);
+      expect(vaultHelp, 36);
+      expect(vaultKeeper.xpReward, 45);
+      expect(vault, 281);
       expect(depths, 154);
-      expect(onArrival, 425);
+      expect(onArrival, 435);
     });
 
     test('is 20 more from the two Blood Crawlers the boss calls in, and 150 '
-        'from the boss: 595 in all', () {
+        'from the boss: 605 in all', () {
       expect(help, 20);
       expect(forgeWarden.xpReward, 150);
-      expect(onArrival + help + forgeWarden.xpReward, 595);
+      expect(onArrival + help + forgeWarden.xpReward, 605);
     });
   });
 
   group('the level a hero reaches', () {
-    test('is 1 at the Forge Warden for one who ran past everything', () {
-      expect(HeroProgress.levelFor(0), 1);
+    test('is 1 at the Forge Warden for one who ran past everything but the '
+        'Vault Keeper, which has to die for the vault\'s exit to open', () {
+      expect(HeroProgress.levelFor(vaultKeeper.xpReward), 1);
     });
 
     test('is 2 after the fifth enemy of The Night Vault: the first level-up '
@@ -70,15 +80,15 @@ void main() {
       expect(HeroProgress.levelFor(onArrival), arrivalLevel);
     });
 
-    test('is still 4 at the Forge Warden for one who left 125 XP standing: '
-        'all five Orc Brutes, say', () {
+    test('is still 4 at the Forge Warden for one who left 125 XP standing, '
+        'but 3 for one who left all four Orc Brutes', () {
       final brutes = _worth(
         [
           ...nightVaultEnemySpawns,
           ...moltenDepthsEnemySpawns,
         ].where((spawn) => spawn.type == orcBrute),
       );
-      expect(brutes, 175);
+      expect(brutes, 140);
 
       expect(HeroProgress.levelFor(onArrival - 125), arrivalLevel);
       expect(HeroProgress.levelFor(onArrival - brutes), 3);
@@ -98,8 +108,11 @@ void main() {
       expect(HeroProgress.maxLevel, greaterThan(5));
     });
 
-    test('is 3 for a new hero who kills only the Forge Warden', () {
-      expect(HeroProgress.levelFor(forgeWarden.xpReward), 3);
+    test('is 3 for a new hero who kills only the two bosses', () {
+      expect(
+        HeroProgress.levelFor(vaultKeeper.xpReward + forgeWarden.xpReward),
+        3,
+      );
     });
   });
 

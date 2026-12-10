@@ -182,15 +182,64 @@ void main() {
       expect(game.query<LevelExit>().every((exit) => exit.locked), isTrue);
     });
 
-    testWidgets('The Night Vault has no boss, no boss bar and an open exit', (
-      tester,
-    ) async {
+    testWidgets('The Night Vault has one Vault Keeper, in front of the exit, '
+        'at full life, and a locked exit, and the Keeper does not stir while '
+        'the hero is in the starting room', (tester) async {
       final game = await pumpGamePage(tester, levelIndex: _nightVault);
+      final bosses = game.query<DungeonBoss>().toList();
 
-      expect(game.query<DungeonBoss>(), isEmpty);
-      expect(barName, findsNothing);
+      expect(bosses, hasLength(1));
+      final boss = bosses.single;
+      expect(boss.type, vaultKeeper);
+      // Tile row 15, on the seam between columns 54 and 55.
+      expect(boss.bodyCentre, Vector2(1320, 372));
+      expect(boss.life.value, vaultKeeper.maxLife);
+      expect(game.query<DungeonEnemy>().toList(), isNot(contains(boss)));
+
+      final place = boss.position.clone();
+      await pumpFrames(tester, 150);
+
+      expect(boss.position, place);
+      expect(boss.brain.hasEngaged, isFalse);
+      expect(find.text('VAULT KEEPER'), findsNothing);
+      expect(heroOf(game).life.value, 100);
       expect(game.query<LevelExit>(), isNotEmpty);
-      expect(game.query<LevelExit>().any((exit) => exit.locked), isFalse);
+      expect(game.query<LevelExit>().every((exit) => exit.locked), isTrue);
+    });
+
+    testWidgets('the Vault Keeper holds the vault\'s exit shut and says so, '
+        'and its death opens it onto The Molten Depths', (tester) async {
+      final game = await pumpGamePage(tester, levelIndex: _nightVault);
+      final exit = game.query<LevelExit>().first;
+
+      await placeHero(tester, game, exit.rectCollision.center.toVector2());
+      await pumpFrames(tester, 30);
+      expect(
+        find.text('The exit is sealed. Defeat the Vault Keeper.'),
+        findsOneWidget,
+      );
+      expect(find.text('The Night Vault'), findsOneWidget);
+
+      // Off the exit, so that it is not taken the moment it opens: two
+      // tiles down the niche, short of the Keeper.
+      await placeHero(
+        tester,
+        game,
+        exit.rectCollision.center.toVector2() + Vector2(0, 48),
+      );
+      wound(bossOf(game), 1000);
+      await pumpFrames(tester, 2);
+      expect(exit.locked, isFalse);
+      expect(
+        find.text('Vault Keeper defeated. The exit is open.'),
+        findsOneWidget,
+      );
+      expect(find.text('The Night Vault'), findsOneWidget);
+
+      await placeHero(tester, game, exit.rectCollision.center.toVector2());
+      final next = await waitForNewGame(tester, after: game);
+      expect(find.text('The Molten Depths'), findsOneWidget);
+      expect(bossOf(next).type, forgeWarden);
     });
 
     testWidgets('the boss towers over the hero, with a body small enough '

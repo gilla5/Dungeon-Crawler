@@ -105,17 +105,27 @@ void main() {
     expect(find.text('YOU DIED'), findsNothing);
   });
 
-  testWidgets('win: through The Night Vault\'s exit into The Molten Depths, '
-      'the Forge Warden holds the exit shut until it dies, stepping on the '
-      'open exit shows VICTORY, and MAIN MENU goes back to the start '
-      'screen with nothing to continue', (tester) async {
+  testWidgets('win: the Vault Keeper holds The Night Vault\'s exit shut until '
+      'it dies, through it into The Molten Depths, the Forge Warden holds '
+      'that exit shut until it dies, stepping on the open exit shows '
+      'VICTORY, and MAIN MENU goes back to the start screen with nothing to '
+      'continue', (tester) async {
     await pumpApp(tester, saveStore: MemorySaveStore());
     final vault = await newGame(tester, 'The Night Vault', _nightVault);
     expect(find.text('The Night Vault'), findsOneWidget);
 
-    // Walk onto the vault's exit.
+    // The vault's exit is shut until its boss is dead. The whole fight is
+    // not what is tested.
     final vaultExit = vault.query<LevelExit>().first;
+    expect(vaultExit.locked, isTrue);
+    final keeper = vault.query<DungeonBoss>().single;
+    expect(keeper.type, vaultKeeper);
+    keeper.life.handleAttack(AttackOriginEnum.PLAYER_OR_ALLY, 1000, 'test');
+    await pumpFrames(tester, 2);
+    expect(keeper.isDead, isTrue);
     expect(vaultExit.locked, isFalse);
+
+    // Walk onto the vault's exit.
     await placeHero(tester, vault, vaultExit.rectCollision.center.toVector2());
     final depths = await waitForNewGame(
       tester,

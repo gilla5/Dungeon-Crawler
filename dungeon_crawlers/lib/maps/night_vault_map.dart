@@ -14,9 +14,10 @@ import '../objects/toxic_trap.dart';
 /// A large dungeon map loaded directly from the SpriteFusion JSON asset
 /// (`assets/images/night_vault/map.json`). [onExit] is called when the player
 /// walks onto the level exit, [onPickup] when they walk onto an item.
-/// [isExitLocked] and [onExitLocked] are for a level whose exit is held
-/// shut, as [LevelExit] describes. Nothing holds this one, so the game
-/// leaves them out.
+///
+/// The exit is guarded: while [isExitLocked] says so, walking onto it does
+/// not leave the level and calls [onExitLocked] instead, as [LevelExit]
+/// describes. Left out, the exit is open.
 ///
 /// In the map, `Props` is the solid furniture. Torches and banners are in
 /// `WallDecor`, which has no collider: they hang on the wall face, which the

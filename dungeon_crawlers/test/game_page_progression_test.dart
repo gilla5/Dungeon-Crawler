@@ -823,15 +823,15 @@ void main() {
       final game = await pumpGamePage(tester, levelIndex: _nightVault);
       final progress = progressOf(tester);
 
-      // The Night Vault's three brutes are worth 105: level 2, 55 over.
+      // The Night Vault's two brutes are worth 70: level 2, 20 over.
       final brutes = enemiesOf(game)
           .where((enemy) => enemy.type == orcBrute)
           .toList();
-      expect(brutes, hasLength(3));
+      expect(brutes, hasLength(2));
       brutes.forEach(kill);
       heroOf(game).life.handleAttack(AttackOriginEnum.WORLD, 40, 'test');
       await pumpFrames(tester, 2);
-      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 55));
+      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 20));
       expect(find.text('70/110'), findsOneWidget);
       final leftBehind = oneOf(game, vaultSentry);
 
@@ -840,19 +840,21 @@ void main() {
 
       expect(find.text('The Molten Depths'), findsOneWidget);
       expect(progressOf(tester), same(progress));
-      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 55));
+      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 20));
       expect(heroOf(next).life.value, 110);
       expect(heroOf(next).life.max, 110);
       expect(heroOf(next).attackDamage, 27);
       expect(find.text('LV 2'), findsOneWidget);
-      expect(xpBarFill(tester), closeTo(55 / 100, 1e-9));
+      expect(xpBarFill(tester), closeTo(20 / 100, 1e-9));
       expect(find.text('110/110'), findsOneWidget);
 
       // What was left behind is worth nothing here.
       leftBehind.onDefeated!(orcBrute);
-      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 55));
+      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 20));
 
-      // 45 more is level 3; then a death.
+      // 80 more is level 3: both of this level's brutes and a crawler. Then
+      // a death.
+      kill(oneOf(next, orcBrute));
       kill(oneOf(next, orcBrute));
       kill(oneOf(next, bloodCrawler));
       expect(progress.snapshot(), const ProgressSnapshot(level: 3));
@@ -860,7 +862,7 @@ void main() {
 
       final retry = await dieAndRetry(tester, next);
 
-      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 55));
+      expect(progress.snapshot(), const ProgressSnapshot(level: 2, xp: 20));
       expect(heroOf(retry).life.value, 110);
       expect(heroOf(retry).life.max, 110);
       expect(heroOf(retry).attackDamage, 27);

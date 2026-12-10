@@ -203,7 +203,8 @@ class BossType extends EnemyType {
 /// bare-handed. Guarding or stepping back from the strikes and walking out
 /// of the slams is what wins. test/boss_brain_test.dart works the sums.
 ///
-/// That hero is at level 1, having run past everything. One who fought
+/// That hero is at level 1, having run past everything but the Vault
+/// Keeper, which is not worth a level on its own. One who fought
 /// everything on the way arrives at level 4, with 130 life and 6 more to a
 /// blow: standing in front of it still costs that hero 85 to 105 life
 /// bare-handed and 65 with the blade. test/progression_balance_test.dart
@@ -265,4 +266,76 @@ const forgeWarden = BossType(
   ),
   // Either side of the entrance, behind a hero who has come in to fight.
   summons: [EnemySpawn(bloodCrawler, 27, 15), EnemySpawn(bloodCrawler, 36, 15)],
+);
+
+/// Guards the exit of The Night Vault from the top of the great hall: the
+/// first boss, and the lesser one.
+///
+/// It is drawn from the soldier sheets the Vault Sentries use, at 2.4 times
+/// the size: a head shorter than the Forge Warden, half as tall again as
+/// the Dark Knight.
+///
+/// It fights as the Forge Warden does, but slower and with more warning,
+/// and it is set for a hero at level 1, which is where one who runs past
+/// everything meets it. 340 life is 14 blows from the Dark Knight and 17
+/// from the weakest hero. Standing in front of it for those six to eight
+/// seconds costs 54 to 70 life, before the sentries it calls in strike:
+/// it can be won that way, but only just. Guarding the strikes and walking
+/// out of the slams costs 16 to 24. test/boss_brain_test.dart works the
+/// sums.
+///
+/// It is worth less than a level on its own, so that killing it does not
+/// carry a hero who ran past everything else to the Forge Warden at level
+/// 2: see `forgeWarden`. test/progression_balance_test.dart works those.
+const vaultKeeper = BossType(
+  name: 'Vault Keeper',
+  idleAsset: 'characters/soldier_idle.png',
+  walkAsset: 'characters/soldier_walk.png',
+  maxLife: 340,
+  damage: 16,
+  speed: 58,
+  noticeRadius: 150,
+  reach: 44,
+  windUpTime: 0.75,
+  recoverTime: 1.1,
+  // Always leaves a potion: the reward for the fight.
+  potionDropChance: 1,
+  xpReward: 45,
+  scale: 2.4,
+  bodyWidth: 26,
+  bodyHeight: 24,
+  // The drawn soldier, which is narrower than the demon.
+  hurtWidth: 34,
+  hurtHeight: 38,
+  slamDamage: 22,
+  // Three tiles.
+  slamRadius: 72,
+  slamRange: 60,
+  slamWarningTime: 1.1,
+  slamRecoverTime: 1.3,
+  slamCooldown: 7,
+  firstSlamDelay: 3.5,
+  enrageBelow: 0.5,
+  // 75 pixels a second: still slower than the hero's 108.
+  enragedSpeedFactor: 1.3,
+  enragedRecoverTime: 0.7,
+  enragedSlamCooldown: 4.5,
+  // On the line down the middle of the hall, which runs between tile
+  // columns 54 and 55, in row 15: just below the niche the exit is in.
+  spawnX: 1320,
+  spawnY: 372,
+  // The great hall, with its exit niche and the funnel below it: tile
+  // columns 36 to 73, rows 11 to 45. Walls close it on every side but the
+  // two-tile corridor that comes up into its bottom. The stand-off is four
+  // tiles, as the forge room's is.
+  arena: BossArena(
+    left: 864,
+    top: 264,
+    right: 1776,
+    bottom: 1104,
+    doorstep: 72,
+    standOff: 96,
+  ),
+  // The two sentries that used to stand at the hall's entrance.
+  summons: [EnemySpawn(vaultSentry, 47, 34), EnemySpawn(vaultSentry, 62, 34)],
 );

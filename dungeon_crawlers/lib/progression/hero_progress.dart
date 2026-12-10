@@ -29,13 +29,16 @@ class ProgressSnapshot {
 /// the next, and what a level is worth. Plain numbers with no engine in
 /// them. Notifies listeners on every change, so the HUD can follow it.
 ///
-/// The numbers are set by what there is to kill. Every enemy of The Night
-/// Vault is worth 271 XP together, those of The Molten Depths before the
-/// boss 154, the two Blood Crawlers the Forge Warden calls in 20, and the
-/// Warden itself 150: 595 in all. A hero who fights everything reaches the
-/// Warden with 425 XP, which is level 4, and the kill makes it level 5. One
-/// who runs past everything arrives at level 1. test/hero_progress_test.dart
-/// and test/progression_balance_test.dart work the sums.
+/// The numbers are set by what there is to kill. Everything in The Night
+/// Vault is worth 281 XP together, with its boss, the Vault Keeper, and
+/// the two sentries it calls in. The enemies of The Molten Depths before
+/// the boss are worth 154, the two Blood Crawlers the Forge Warden calls in
+/// 20, and the Warden itself 150: 605 in all. A hero who fights everything
+/// reaches the Warden with 435 XP, which is level 4, and the kill makes it
+/// level 5. One who runs past everything but the Vault Keeper, which has to
+/// die for the vault's exit to open, arrives at level 1.
+/// test/hero_progress_test.dart and test/progression_balance_test.dart work
+/// the sums.
 class HeroProgress extends ChangeNotifier {
   /// Starts at [level] with [xp] towards the next. Values that make no
   /// sense are corrected as [restore] corrects them.

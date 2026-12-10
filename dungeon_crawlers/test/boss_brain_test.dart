@@ -553,56 +553,59 @@ void main() {
     });
   });
 
-  // Arithmetic on the real numbers, not play: what a fight with the Forge
-  // Warden costs a hero who never moves, from the brain's own timetable.
-  group('the Forge Warden against a hero who stands and swings', () {
-    /// Fights until the Warden is dead or [seconds] have passed, with a hero
-    /// who stays in reach and lands a blow of [blow] whenever the cooldown
-    /// allows, which is the most a hero can do. Returns the time it took and
-    /// the damage the hero took.
-    (double, double) fight({
-      required double blow,
-      required bool guardStrikes,
-      required bool leaveSlams,
-      double seconds = 60,
-    }) {
-      final brain = BossBrain(forgeWarden);
-      var life = forgeWarden.maxLife;
-      var taken = 0.0;
-      var nextBlow = 0.0;
-      var time = 0.0;
-      while (life > 0 && time < seconds) {
-        // A hero who leaves slams is out of the ring as each comes down,
-        // and cannot hit the boss from there.
-        final away =
-            leaveSlams &&
-            brain.state == BossState.slamWarning &&
-            brain.slamProgress > 0.3;
-        final landed = brain.tick(
-          _frame,
-          distance: away ? forgeWarden.slamRadius + 10 : forgeWarden.reach,
-          awake: true,
-          heroInArena: true,
-        );
-        if (landed != null) {
-          final guarded = guardStrikes && landed.attack == BossAttack.strike;
-          taken += guarded
-              ? landed.damage * HeroCombat.defendedShare
-              : landed.damage;
-        }
-        if (!away && time >= nextBlow) {
-          life -= blow;
-          brain.hurt(life / forgeWarden.maxLife);
-          nextBlow = time + HeroCombat.attackCooldown;
-        }
-        time += _frame;
-      }
-      return (time, taken);
-    }
+  // Arithmetic on the real numbers, not play: what a fight with a boss
+  // costs a hero who never moves, from the brain's own timetable.
 
+  /// Fights [boss] until it is dead or [seconds] have passed, with a hero
+  /// who stays in reach and lands a blow of [blow] whenever the cooldown
+  /// allows, which is the most a hero can do. Returns the time it took and
+  /// the damage the hero took.
+  (double, double) fight(
+    BossType boss, {
+    required double blow,
+    required bool guardStrikes,
+    required bool leaveSlams,
+    double seconds = 60,
+  }) {
+    final brain = BossBrain(boss);
+    var life = boss.maxLife;
+    var taken = 0.0;
+    var nextBlow = 0.0;
+    var time = 0.0;
+    while (life > 0 && time < seconds) {
+      // A hero who leaves slams is out of the ring as each comes down,
+      // and cannot hit the boss from there.
+      final away =
+          leaveSlams &&
+          brain.state == BossState.slamWarning &&
+          brain.slamProgress > 0.3;
+      final landed = brain.tick(
+        _frame,
+        distance: away ? boss.slamRadius + 10 : boss.reach,
+        awake: true,
+        heroInArena: true,
+      );
+      if (landed != null) {
+        final guarded = guardStrikes && landed.attack == BossAttack.strike;
+        taken += guarded
+            ? landed.damage * HeroCombat.defendedShare
+            : landed.damage;
+      }
+      if (!away && time >= nextBlow) {
+        life -= blow;
+        brain.hurt(life / boss.maxLife);
+        nextBlow = time + HeroCombat.attackCooldown;
+      }
+      time += _frame;
+    }
+    return (time, taken);
+  }
+
+  group('the Forge Warden against a hero who stands and swings', () {
     test('unarmed and unguarded, the hero dies first', () {
       // 8.8 seconds and 105 life for the Dark Knight, who hits hardest.
       final (_, taken) = fight(
+        forgeWarden,
         blow: 25,
         guardStrikes: false,
         leaveSlams: false,
@@ -617,6 +620,7 @@ void main() {
       // for the others, before what the Blood Crawlers add.
       for (final (blow, cost) in [(35.0, 65.0), (30.0, 85.0)]) {
         final (time, taken) = fight(
+          forgeWarden,
           blow: blow,
           guardStrikes: false,
           leaveSlams: false,
@@ -631,6 +635,7 @@ void main() {
         'hero wins with life to spare', () {
       for (final blow in [20.0, 25.0]) {
         final (time, taken) = fight(
+          forgeWarden,
           blow: blow,
           guardStrikes: true,
           leaveSlams: true,
@@ -640,6 +645,63 @@ void main() {
         // Crawlers add with their strikes of 6.
         expect(time, lessThan(15), reason: 'a blow of $blow');
         expect(taken, lessThanOrEqualTo(50), reason: 'a blow of $blow');
+      }
+    });
+  });
+
+  // The first boss teaches the guard without the Forge Warden's price for
+  // skipping it. Blows of 20 and 25 are the weakest hero and the Dark
+  // Knight at level 1, which is where a hero who runs past everything meets
+  // it.
+  group('the Vault Keeper against a hero who stands and swings', () {
+    test('unarmed and unguarded, a level-1 hero wins, but with more than '
+        'half their life gone before the two sentries it calls in strike', () {
+      for (final (blow, cost) in [(20.0, 70.0), (25.0, 54.0)]) {
+        final (time, taken) = fight(
+          vaultKeeper,
+          blow: blow,
+          guardStrikes: false,
+          leaveSlams: false,
+        );
+
+        expect(time, greaterThan(6), reason: 'a blow of $blow');
+        expect(taken, cost, reason: 'a blow of $blow');
+        expect(taken, lessThan(100), reason: 'a blow of $blow');
+      }
+    });
+
+    test('unarmed, guarding each strike and walking out of each slam, the '
+        'hero loses a quarter of their life at most', () {
+      for (final blow in [20.0, 25.0]) {
+        final (time, taken) = fight(
+          vaultKeeper,
+          blow: blow,
+          guardStrikes: true,
+          leaveSlams: true,
+        );
+
+        // 7 to 8 seconds, and 16 to 24 life.
+        expect(time, lessThan(10), reason: 'a blow of $blow');
+        expect(taken, lessThanOrEqualTo(25), reason: 'a blow of $blow');
+      }
+    });
+
+    test('costs less than the Forge Warden however it is fought', () {
+      for (final guard in [false, true]) {
+        final (_, keeper) = fight(
+          vaultKeeper,
+          blow: 25,
+          guardStrikes: guard,
+          leaveSlams: guard,
+        );
+        final (_, warden) = fight(
+          forgeWarden,
+          blow: 25,
+          guardStrikes: guard,
+          leaveSlams: guard,
+        );
+
+        expect(keeper, lessThan(warden));
       }
     });
   });

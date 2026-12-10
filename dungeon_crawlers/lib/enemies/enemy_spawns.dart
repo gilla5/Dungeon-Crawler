@@ -24,7 +24,8 @@ class EnemySpawn {
 // the order the player meets them: the weak near the start, the tough near
 // the exit.
 
-/// The Night Vault. The potion room, around tile (25, 88), is left empty.
+/// The Night Vault. The potion room, around tile (25, 88), is left empty,
+/// and so is the great hall, which is the Vault Keeper's.
 const nightVaultEnemySpawns = [
   // The first trap room, the corridor past the potion room, and the
   // second trap room.
@@ -37,14 +38,13 @@ const nightVaultEnemySpawns = [
   EnemySpawn(vaultSentry, 47, 116),
   EnemySpawn(vaultSentry, 50, 101),
   EnemySpawn(vaultSentry, 54, 88),
-  // The last trap room before the long corridor.
+  // The last trap room before the long corridor, the second brute at its
+  // far end.
   EnemySpawn(orcBrute, 50, 75),
   EnemySpawn(vaultSentry, 59, 75),
-  // The great hall: sentries at its entrance, brutes before the exit.
-  EnemySpawn(vaultSentry, 47, 34),
-  EnemySpawn(vaultSentry, 62, 34),
-  EnemySpawn(orcBrute, 47, 22),
-  EnemySpawn(orcBrute, 62, 22),
+  EnemySpawn(orcBrute, 54, 73),
+  // The great hall at the top belongs to the boss: see `vaultKeeper`. Its
+  // two sentries are the ones the Keeper calls in.
 ];
 
 /// The Molten Depths. The forge room at the end of it belongs to the boss,

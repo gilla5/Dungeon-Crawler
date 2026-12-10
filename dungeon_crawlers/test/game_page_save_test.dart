@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bonfire/bonfire.dart';
+import 'package:dungeon_crawlers/enemies/boss_type.dart';
 import 'package:dungeon_crawlers/enemies/dungeon_boss.dart';
 import 'package:dungeon_crawlers/inventory/inventory.dart';
 import 'package:dungeon_crawlers/main.dart';
@@ -542,7 +543,7 @@ void main() {
       final hero = heroOf(game);
 
       expect(find.text('The Night Vault'), findsOneWidget);
-      expect(game.query<DungeonBoss>(), isEmpty);
+      expect(bossOf(game).type, vaultKeeper);
       expect(hero.character, same(_soldier));
       expect(potionsShown(tester), '1');
       expect(

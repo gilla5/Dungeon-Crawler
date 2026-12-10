@@ -63,7 +63,7 @@ double xpBarFill(WidgetTester tester) {
 const levelEnemySpawns = [nightVaultEnemySpawns, moltenDepthsEnemySpawns];
 
 /// The boss each level has, by level index; null where there is none.
-const levelBosses = <BossType?>[null, forgeWarden];
+const levelBosses = <BossType?>[vaultKeeper, forgeWarden];
 
 /// The boss of the level [game] is playing. Only for a level that has one.
 DungeonBoss bossOf(BonfireGame game) => game.query<DungeonBoss>().single;
