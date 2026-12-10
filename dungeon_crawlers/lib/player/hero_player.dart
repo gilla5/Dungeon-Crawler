@@ -343,8 +343,9 @@ class HeroPlayer extends SimplePlayer with WithCollision {
         frames: character.attackFrames,
         stepTime: 0.08,
       );
-      // The hero may have died while the animation loaded.
-      if (_isDead) return;
+      // The hero may have died while the animation loaded, or left the game
+      // with its level: the blow below needs a game to land in.
+      if (_isDead || !isMounted) return;
 
       // useCompFlip, here and wherever an animation is played once: the
       // sheets are drawn facing right, and without it Bonfire draws them

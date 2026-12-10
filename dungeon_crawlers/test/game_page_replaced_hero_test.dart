@@ -34,6 +34,21 @@ void main() {
     expect(find.text('100/100'), findsOneWidget);
   });
 
+  testWidgets('its first swing, still loading as it leaves, lands in no '
+      'game and breaks nothing', (tester) async {
+    final game = await pumpGamePage(tester, levelIndex: _nightVault);
+    final old = heroOf(game);
+
+    // The caches are empty, so the swing's sheet has to be decoded first;
+    // the hero is gone before it is.
+    old.execAttack();
+    await leaveTheFirstLevel(tester, game);
+    await runFrames(tester, 30);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('100/100'), findsOneWidget);
+  });
+
   testWidgets('its death does not end the run', (tester) async {
     final game = await pumpGamePage(tester, levelIndex: _nightVault);
     final old = heroOf(game);
