@@ -2,6 +2,7 @@ import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../ui/dialog_edge.dart';
 import '../ui/game_colors.dart';
 
 /// The menu shown while the player has paused the game: carry on, change
@@ -38,10 +39,7 @@ class PauseMenu extends StatelessWidget {
         autofocus: true,
         child: AlertDialog(
           backgroundColor: GameColors.panel,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: const BorderSide(color: GameColors.gold, width: 2),
-          ),
+          shape: dialogEdge(),
           title: const Text(
             'PAUSED',
             textAlign: TextAlign.center,

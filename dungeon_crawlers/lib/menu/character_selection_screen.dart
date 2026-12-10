@@ -4,6 +4,7 @@ import '../player/playable_character.dart';
 import '../save/game_saves.dart';
 import '../game/dungeon_levels.dart';
 import '../game/game_page.dart';
+import '../ui/dialog_edge.dart';
 import '../ui/game_colors.dart';
 import 'character_widgets.dart';
 
@@ -44,10 +45,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: GameColors.panel,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-              side: const BorderSide(color: GameColors.gold, width: 2),
-            ),
+            shape: dialogEdge(),
             title: const Text(
               'Start a new run?',
               style: TextStyle(color: GameColors.gold),

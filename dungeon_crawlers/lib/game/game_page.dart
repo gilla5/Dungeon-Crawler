@@ -26,6 +26,7 @@ import '../save/game_saves.dart';
 import '../save/run_checkpoint.dart';
 import '../settings/game_settings.dart';
 import '../settings/visual_presets.dart';
+import '../ui/dialog_edge.dart';
 import '../ui/game_colors.dart';
 import 'dungeon_levels.dart';
 import '../menu/start_screen.dart';
@@ -487,10 +488,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       // Only its button closes it: see [_runOverDialog].
       builder: (context) => _runOverDialog(
         backgroundColor: GameColors.panel,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: GameColors.gold, width: 2),
-        ),
+        shape: dialogEdge(),
         title: const Text(
           'VICTORY',
           textAlign: TextAlign.center,
@@ -590,10 +588,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       // Only its buttons close it: see [_runOverDialog].
       builder: (context) => _runOverDialog(
         backgroundColor: GameColors.panel,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: Color(0xFFD32F2F), width: 2),
-        ),
+        shape: dialogEdge(color: Color(0xFFD32F2F)),
         title: const Text(
           'YOU DIED',
           textAlign: TextAlign.center,

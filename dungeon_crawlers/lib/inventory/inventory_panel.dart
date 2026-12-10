@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../hud/life_text.dart';
 import '../progression/hero_progress.dart';
+import '../ui/dialog_edge.dart';
 import '../ui/game_colors.dart';
 import 'inventory.dart';
 
@@ -35,10 +36,7 @@ class InventoryPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: GameColors.panel,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: GameColors.gold, width: 2),
-      ),
+      shape: dialogEdge(),
       title: const Text(
         'INVENTORY',
         textAlign: TextAlign.center,
