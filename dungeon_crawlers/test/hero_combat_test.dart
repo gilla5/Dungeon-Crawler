@@ -57,7 +57,8 @@ void main() {
       expect(combat.canAttack, isTrue);
     });
 
-    test('a button mashed for ten seconds lands 23 blows, not hundreds', () {
+    test('a button mashed for ten seconds lands 21 to 23 blows, not '
+        'hundreds', () {
       final combat = HeroCombat();
       var blows = 0;
 

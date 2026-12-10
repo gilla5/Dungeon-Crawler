@@ -18,18 +18,18 @@ import '../hud/pause_menu.dart';
 import '../hud/touch_action_buttons.dart';
 import '../inventory/inventory.dart';
 import '../inventory/inventory_panel.dart';
+import '../menu/start_screen.dart';
 import '../player/hero_player.dart';
 import '../player/playable_character.dart';
 import '../progression/hero_progress.dart';
 import '../save/game_saves.dart';
 import '../save/run_checkpoint.dart';
 import '../settings/game_settings.dart';
+import '../settings/settings_dialog.dart';
 import '../settings/visual_presets.dart';
 import '../ui/dialog_edge.dart';
 import '../ui/game_colors.dart';
 import 'dungeon_levels.dart';
-import '../menu/start_screen.dart';
-import '../settings/settings_dialog.dart';
 
 class GamePage extends StatefulWidget {
   const GamePage({
@@ -711,10 +711,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         maxLife: _progress.maxLife,
       ),
       backgroundColor: Colors.black,
-      showCollisionArea: false,
-      collisionAreaColor: Colors.blue,
       lightingColorGame: Colors.black.withValues(alpha: 0.2),
-      colorFilter: GameColorFilter(),
       components: [
         for (final spawn in level.enemies)
           DungeonEnemy(
@@ -749,7 +746,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         zoom: _cameraZoomFor(settings),
         moveOnlyMapArea: true,
       ),
-      globalForces: GlobalForcesSettings(),
       onReady: (game) {
         _game = game;
         // Escape pauses. The listener goes on only now: as the game loads,
@@ -765,7 +761,6 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         // A dialog opened while the level loaded.
         if (_pausingDialogs > 0) game.pauseEngine();
       },
-      autofocus: true,
     );
   }
 

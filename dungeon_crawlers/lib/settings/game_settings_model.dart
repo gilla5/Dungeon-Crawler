@@ -3,17 +3,22 @@
 /// none either.
 library;
 
-/// Game configuration settings model.
+/// Game configuration settings model. The range each number may take, and
+/// the names of the visual presets, are `SettingsSave`'s to say.
 class GameSettings {
-  final double masterVolume; // 0.0 to 1.0
-  final double sfxVolume; // 0.0 to 1.0
-  final double brightness; // 0.1 to 1.0 (dungeon ambient lighting level)
-  final double joystickSensitivity; // 0.5 to 2.0 (player move speed factor)
-  final double cameraZoom; // 0.8 to 1.5
+  final double masterVolume;
+  final double sfxVolume;
+
+  /// How lit the dungeon is.
+  final double brightness;
+
+  /// How fast the hero walks, as a factor of its usual speed.
+  final double joystickSensitivity;
+  final double cameraZoom;
   final bool showVirtualJoystick;
   final bool showHints;
   final bool showFps;
-  final String visualPreset; // 'Normal', 'Moody Dark', 'Sepia Vintage', 'High Contrast'
+  final String visualPreset;
 
   const GameSettings({
     this.masterVolume = 0.8,

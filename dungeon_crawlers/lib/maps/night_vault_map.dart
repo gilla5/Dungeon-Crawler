@@ -9,7 +9,7 @@ import '../objects/level_exit.dart';
 import '../objects/spike_trap.dart';
 import '../objects/toxic_trap.dart';
 
-/// Level 2 - The Night Vault.
+/// The first level: The Night Vault.
 ///
 /// A large dungeon map loaded directly from the SpriteFusion JSON asset
 /// (`assets/images/night_vault/map.json`). [onExit] is called when the player

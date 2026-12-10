@@ -313,7 +313,8 @@ void main() {
       expect(menu, findsOneWidget);
     });
 
-    testWidgets('leaves the keyboard moving the hero as before', (
+    testWidgets('being listened for leaves the keyboard moving the hero as '
+        'before', (
       tester,
     ) async {
       final game = await pumpGamePage(tester);

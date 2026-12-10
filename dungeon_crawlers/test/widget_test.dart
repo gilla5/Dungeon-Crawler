@@ -1,10 +1,13 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:dungeon_crawlers/main.dart';
 import 'package:dungeon_crawlers/player/playable_character.dart';
 import 'package:dungeon_crawlers/settings/game_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // The settings are one object for the whole run: a test that fails half
+  // way must not leave its changes to the next.
+  tearDown(GameSettingsController.instance.resetToDefaults);
+
   test('app and game page can be constructed', () {
     expect(const MyApp(), isA<MyApp>());
     expect(
