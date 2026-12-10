@@ -35,21 +35,13 @@ class MapSelectionScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                _MapCard(
-                  title: dungeonLevels[0].name,
-                  subtitle: 'A silent vault of forgotten secrets',
-                  color: const Color(0xFF167D7A),
-                  icon: Icons.nightlight_round,
-                  onPressed: () => _startGame(context, 0),
-                ),
-                const SizedBox(height: 18),
-                _MapCard(
-                  title: dungeonLevels[1].name,
-                  subtitle: 'Lava, ash, and a dangerous descent',
-                  color: const Color(0xFF9B401F),
-                  icon: Icons.local_fire_department_rounded,
-                  onPressed: () => _startGame(context, 1),
-                ),
+                for (final (index, level) in dungeonLevels.indexed) ...[
+                  if (index > 0) const SizedBox(height: 18),
+                  _MapCard(
+                    level: level,
+                    onPressed: () => _startGame(context, index),
+                  ),
+                ],
               ],
             ),
           ),
@@ -68,18 +60,9 @@ class MapSelectionScreen extends StatelessWidget {
 }
 
 class _MapCard extends StatelessWidget {
-  const _MapCard({
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.icon,
-    required this.onPressed,
-  });
+  const _MapCard({required this.level, required this.onPressed});
 
-  final String title;
-  final String subtitle;
-  final Color color;
-  final IconData icon;
+  final DungeonLevel level;
   final VoidCallback onPressed;
 
   @override
@@ -95,8 +78,8 @@ class _MapCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 30,
-                backgroundColor: color,
-                child: Icon(icon, size: 30, color: Colors.white),
+                backgroundColor: level.color,
+                child: Icon(level.icon, size: 30, color: Colors.white),
               ),
               const SizedBox(width: 18),
               Expanded(
@@ -104,7 +87,7 @@ class _MapCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      level.name,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 19,
@@ -113,7 +96,7 @@ class _MapCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      subtitle,
+                      level.subtitle,
                       style: const TextStyle(color: Colors.white70),
                     ),
                   ],
