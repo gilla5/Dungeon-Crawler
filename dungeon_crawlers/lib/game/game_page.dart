@@ -9,14 +9,14 @@ import '../enemies/boss_type.dart';
 import '../enemies/dungeon_boss.dart';
 import '../enemies/dungeon_enemy.dart';
 import '../enemies/enemy_type.dart';
-import '../hud/attack_label.dart';
 import '../hud/boss_health_bar.dart';
 import '../hud/controls_hint.dart';
 import '../hud/fps_counter.dart';
-import '../hud/life_text.dart';
+import '../hud/health_panel.dart';
+import '../hud/hud_message_line.dart';
+import '../hud/hud_top_bar.dart';
 import '../hud/pause_menu.dart';
 import '../hud/touch_action_buttons.dart';
-import '../hud/xp_bar.dart';
 import '../inventory/inventory.dart';
 import '../inventory/inventory_panel.dart';
 import '../player/hero_player.dart';
@@ -811,6 +811,10 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
     );
   }
 
+  /// The most the brightness setting darkens the game: at its dimmest the
+  /// dungeon is still there to be played.
+  static const double _maxDarkening = 0.88;
+
   Widget _buildPage(BuildContext context) {
     final level = dungeonLevels[_levelIndex];
 
@@ -818,7 +822,10 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       body: ValueListenableBuilder<GameSettings>(
         valueListenable: GameSettingsController.instance,
         builder: (context, settings, child) {
-          final brightnessAlpha = (1.0 - settings.brightness).clamp(0.0, 0.88);
+          final darkening = (1.0 - settings.brightness).clamp(
+            0.0,
+            _maxDarkening,
+          );
 
           return Stack(
             children: [
@@ -826,7 +833,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                 colorFilter: visualPresetFilter(settings.visualPreset),
                 child: ColorFiltered(
                   colorFilter: ColorFilter.mode(
-                    Colors.black.withValues(alpha: brightnessAlpha),
+                    Colors.black.withValues(alpha: darkening),
                     BlendMode.darken,
                   ),
                   // The same widget on every rebuild: see [_gameWidget].
@@ -838,184 +845,31 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                   padding: const EdgeInsets.all(12),
                   child: Column(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          // Flexible, and the level's name in it: with four
-                          // buttons a screen 360 wide has 140 left for the
-                          // name, which gives way before the row overflows.
-                          Flexible(child: Row(
-                            children: [
-                              IconButton(
-                                onPressed: _openPauseMenu,
-                                tooltip: 'Pause',
-                                color: GameColors.gold,
-                                icon: const Icon(Icons.pause_rounded),
-                              ),
-                              IconButton(
-                                onPressed: _quitToMenu,
-                                tooltip: 'Quit to main menu',
-                                color: Colors.white,
-                                icon: const Icon(Icons.exit_to_app_rounded),
-                              ),
-                              IconButton(
-                                onPressed: _openInGameSettings,
-                                tooltip: 'Game Settings',
-                                color: GameColors.gold,
-                                icon: const Icon(Icons.settings_rounded),
-                              ),
-                              IconButton(
-                                onPressed: _openInventory,
-                                tooltip: 'Inventory',
-                                color: GameColors.gold,
-                                icon: Badge(
-                                  isLabelVisible: _inventory.potions > 0,
-                                  label: Text('${_inventory.potions}'),
-                                  child: const Icon(Icons.backpack_rounded),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 160),
-                                child: Text(
-                                  level.name,
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    shadows: [Shadow(blurRadius: 4, color: Colors.black)],
-                                  ),
-                                ),
-                              )),
-                            ],
-                          )),
-                        ],
+                      HudTopBar(
+                        levelName: level.name,
+                        potions: _inventory.potions,
+                        onPause: _openPauseMenu,
+                        onQuit: _quitToMenu,
+                        onSettings: _openInGameSettings,
+                        onInventory: _openInventory,
                       ),
                       const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.75),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: GameColors.gold.withValues(alpha: 0.5)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.favorite_rounded,
-                                color: _currentLife > 30 ? const Color(0xFFE53935) : Colors.redAccent,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              // Flexible: on a screen too narrow for it all,
-                              // the name and the two bars give way, and the
-                              // life count beside them does not.
-                              Flexible(child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    widget.character.name.toUpperCase(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: widget.character.accentColor,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                      letterSpacing: 1,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  SizedBox(
-                                    width: 120,
-                                    height: 8,
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(4),
-                                      child: LinearProgressIndicator(
-                                        value: (_currentLife / _maxLife).clamp(0.0, 1.0),
-                                        backgroundColor: Colors.white12,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          _currentLife > 30 ? const Color(0xFFE53935) : Colors.red,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  XpBar(progress: _progress),
-                                ],
-                              )),
-                              const SizedBox(width: 10),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    lifeText(_currentLife, _maxLife),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  LevelLabel(progress: _progress),
-                                  const SizedBox(height: 1),
-                                  AttackLabel(
-                                    attackStat: widget.character.attackStat,
-                                    inventory: _inventory,
-                                    progress: _progress,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                        child: HealthPanel(
+                          character: widget.character,
+                          life: _currentLife,
+                          maxLife: _maxLife,
+                          progress: _progress,
+                          inventory: _inventory,
                         ),
                       ),
-                      if (_pickupMessage != null)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 6, left: 4),
-                            child: Text(
-                              _pickupMessage!,
-                              style: const TextStyle(
-                                color: GameColors.gold,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                shadows: [Shadow(blurRadius: 4, color: Colors.black)],
-                              ),
-                            ),
-                          ),
-                        ),
+                      if (_pickupMessage case final message?)
+                        HudMessageLine(text: message),
                       const Spacer(),
                       if (settings.showHints)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          margin: const EdgeInsets.only(bottom: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.82),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: GameColors.gold.withValues(alpha: 0.6)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.lightbulb_outline_rounded, color: GameColors.gold, size: 16),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  controlsHint(touchControls: settings.showVirtualJoystick),
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                                ),
-                              ),
-                            ],
-                          ),
+                        ControlsHintPill(
+                          touchControls: settings.showVirtualJoystick,
                         ),
                     ],
                   ),
