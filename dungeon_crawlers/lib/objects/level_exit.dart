@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:bonfire/bonfire.dart';
 
+import '../maps/dungeon_tile.dart';
+
 /// Level exit the player walks onto. Calls [onExit] once on first contact.
 ///
 /// An exit can be locked: while [isLocked] says so, walking onto it does
@@ -18,7 +20,7 @@ class LevelExit extends GameDecoration with WithSensor<Player> {
     required this.onExit,
     this.isLocked,
     this.onLocked,
-  }) : super(size: Vector2.all(24));
+  }) : super(size: Vector2.all(dungeonTileSize));
 
   final VoidCallback onExit;
 

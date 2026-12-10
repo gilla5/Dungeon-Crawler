@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:bonfire/map/util/map_assets_manager.dart';
 
+import '../maps/dungeon_tile.dart';
+
 /// Toxic floor trap that activates only while stepped on.
 class ToxicTrap extends GameDecoration with WithSensor<Player> {
   bool _showActiveSprite = false;
@@ -10,7 +12,7 @@ class ToxicTrap extends GameDecoration with WithSensor<Player> {
 
   ToxicTrap({required super.position})
       : super(
-          size: Vector2.all(24),
+          size: Vector2.all(dungeonTileSize),
         );
 
   @override

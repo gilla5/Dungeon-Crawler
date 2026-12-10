@@ -9,6 +9,7 @@ import '../effects/combat_feedback.dart';
 import '../effects/slam_effect.dart';
 import '../effects/slash_effect.dart';
 import '../inventory/inventory.dart';
+import '../maps/dungeon_tile.dart';
 import '../objects/item_pickup.dart';
 import '../player/wall_contact.dart';
 import 'boss_brain.dart';
@@ -41,7 +42,7 @@ import 'potion_drop.dart';
 class DungeonBoss extends SimpleEnemy with WithCollision {
   DungeonBoss({
     required this.type,
-    this.tileSize = 24,
+    this.tileSize = dungeonTileSize,
     this.onStatus,
     this.onDefeated,
     this.onMinionDefeated,

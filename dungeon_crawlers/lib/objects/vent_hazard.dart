@@ -4,6 +4,8 @@ import 'dart:ui';
 import 'package:bonfire/bonfire.dart';
 import 'package:bonfire/map/util/map_assets_manager.dart';
 
+import '../maps/dungeon_tile.dart';
+
 /// Floor vent that erupts on a timer and burns the player while erupting.
 ///
 /// Each cycle is dormant, then a warning glow, then a flame burst. Only the
@@ -23,7 +25,7 @@ class VentHazard extends GameDecoration with WithSensor<Player> {
 
   VentHazard({required super.position})
       : phaseOffset = phaseOffsetFor(position),
-        super(size: Vector2.all(24));
+        super(size: Vector2.all(dungeonTileSize));
 
   /// Where in the cycle this vent starts.
   final double phaseOffset;
@@ -37,7 +39,7 @@ class VentHazard extends GameDecoration with WithSensor<Player> {
   /// Vents sit in columns four tiles apart. Neighbouring columns start half a
   /// cycle apart, so the player crosses one and waits out the next.
   static double phaseOffsetFor(Vector2 position) {
-    final tileX = (position.x / 24).round();
+    final tileX = (position.x / dungeonTileSize).round();
     return (tileX ~/ 4).isOdd ? cycleTime / 2 : 0;
   }
 
@@ -53,7 +55,7 @@ class VentHazard extends GameDecoration with WithSensor<Player> {
     sprite = await MapAssetsManager.getFutureSprite(
       'molten_depths/spritesheet.png',
       position: Vector2(3, 7),
-      size: Vector2(24, 24),
+      size: Vector2.all(dungeonTileSize),
     );
 
     add(

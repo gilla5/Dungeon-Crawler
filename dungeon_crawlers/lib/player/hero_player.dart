@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../audio/game_audio.dart';
 import '../effects/combat_feedback.dart';
 import '../effects/slash_effect.dart';
+import '../maps/dungeon_tile.dart';
 import '../settings/game_settings.dart';
 import 'hero_combat.dart';
 import 'playable_character.dart';
@@ -22,7 +23,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   HeroPlayer({
     required super.position,
     required this.character,
-    this.tileSize = 24,
+    this.tileSize = dungeonTileSize,
     double sensitivity = 1.0,
     this.onDeath,
     this.onLifeUpdate,

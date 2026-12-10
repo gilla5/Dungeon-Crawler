@@ -5,6 +5,7 @@ import 'package:bonfire/bonfire.dart';
 
 import '../audio/game_audio.dart';
 import '../inventory/inventory.dart';
+import '../maps/dungeon_tile.dart';
 
 /// An item lying on the floor. Walking onto it calls [onPickup] once and
 /// removes it.
@@ -16,7 +17,7 @@ class ItemPickup extends GameDecoration with WithSensor<Player> {
     required super.position,
     required this.item,
     required this.onPickup,
-  }) : super(size: Vector2.all(24));
+  }) : super(size: Vector2.all(dungeonTileSize));
 
   final GameItem item;
   final void Function(GameItem item) onPickup;

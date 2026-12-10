@@ -7,6 +7,7 @@ import '../audio/game_audio.dart';
 import '../effects/combat_feedback.dart';
 import '../effects/slash_effect.dart';
 import '../inventory/inventory.dart';
+import '../maps/dungeon_tile.dart';
 import '../objects/item_pickup.dart';
 import '../player/wall_contact.dart';
 import 'enemy_brain.dart';
@@ -30,7 +31,7 @@ class DungeonEnemy extends SimpleEnemy with WithCollision {
   DungeonEnemy({
     required this.type,
     required Vector2 bodyCentre,
-    this.tileSize = 24,
+    this.tileSize = dungeonTileSize,
     this.onDefeated,
     this.onPickup,
     Random? random,

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../enemies/boss_type.dart';
 import '../enemies/enemy_spawns.dart';
 import '../inventory/inventory.dart';
+import '../maps/dungeon_tile.dart';
 import '../maps/molten_depths_map.dart';
 import '../maps/night_vault_map.dart';
 import '../save/run_checkpoint.dart';
@@ -41,22 +42,18 @@ final dungeonLevels =
       (
         name: 'The Night Vault',
         build: buildNightVaultMap,
-        spawnPosition: Vector2(
-          24 * 25,
-          24 * 56,
-        ), // Starting point in top-left room near upper bookcases
-        mapTileSize: 24,
+        // Tile (25, 56): the top-left room, near the upper bookcases.
+        spawnPosition: Vector2(25, 56) * dungeonTileSize,
+        mapTileSize: dungeonTileSize,
         enemies: nightVaultEnemySpawns,
         boss: null,
       ),
       (
         name: 'The Molten Depths',
         build: buildMoltenDepthsMap,
-        spawnPosition: Vector2(
-          24 * 46,
-          24 * 72,
-        ), // Cooled Landing, the safe room at the south end
-        mapTileSize: 24,
+        // Tile (46, 72): Cooled Landing, the safe room at the south end.
+        spawnPosition: Vector2(46, 72) * dungeonTileSize,
+        mapTileSize: dungeonTileSize,
         enemies: moltenDepthsEnemySpawns,
         boss: forgeWarden,
       ),
