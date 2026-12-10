@@ -462,5 +462,23 @@ void main() {
         (SettingsSave.minVolume, SettingsSave.maxVolume),
       ]);
     });
+
+    testWidgets('moves each slider in steps: a tenth for sensitivity and '
+        'zoom, a twentieth for brightness and the volumes', (tester) async {
+      await openDialog(tester);
+
+      Future<List<int?>> stepsOf(String tab) async {
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+        return [
+          for (final slider in tester.widgetList<Slider>(find.byType(Slider)))
+            slider.divisions,
+        ];
+      }
+
+      expect(await stepsOf('CONTROLS'), [15]);
+      expect(await stepsOf('DISPLAY'), [18, 7]);
+      expect(await stepsOf('AUDIO'), [20, 20]);
+    });
   });
 }

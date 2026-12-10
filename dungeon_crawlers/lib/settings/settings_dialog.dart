@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../audio/game_audio.dart';
+import '../save/settings_save.dart';
 import '../ui/game_colors.dart';
 import 'game_settings.dart';
 
@@ -163,8 +164,8 @@ class _SettingsDialogState extends State<SettingsDialog>
           subtitle: 'Adjust movement speed and responsiveness multiplier',
           icon: Icons.speed_rounded,
           value: _workingSettings.joystickSensitivity,
-          min: 0.5,
-          max: 2.0,
+          min: SettingsSave.minJoystickSensitivity,
+          max: SettingsSave.maxJoystickSensitivity,
           divisions: 15,
           valueLabel: '${_workingSettings.joystickSensitivity.toStringAsFixed(1)}x',
           onChanged: (val) {
@@ -205,8 +206,8 @@ class _SettingsDialogState extends State<SettingsDialog>
           subtitle: 'Adjust ambient lighting level in dark dungeon corridors',
           icon: Icons.wb_sunny_rounded,
           value: _workingSettings.brightness,
-          min: 0.1,
-          max: 1.0,
+          min: SettingsSave.minBrightness,
+          max: SettingsSave.maxBrightness,
           divisions: 18,
           valueLabel: '${(_workingSettings.brightness * 100).round()}%',
           onChanged: (val) {
@@ -221,8 +222,8 @@ class _SettingsDialogState extends State<SettingsDialog>
           subtitle: 'Adjust field of view distance to hero character',
           icon: Icons.zoom_in_rounded,
           value: _workingSettings.cameraZoom,
-          min: 0.8,
-          max: 1.5,
+          min: SettingsSave.minCameraZoom,
+          max: SettingsSave.maxCameraZoom,
           divisions: 7,
           valueLabel: '${_workingSettings.cameraZoom.toStringAsFixed(1)}x',
           onChanged: (val) {
@@ -240,7 +241,7 @@ class _SettingsDialogState extends State<SettingsDialog>
         Wrap(
           spacing: 8,
           runSpacing: 6,
-          children: ['Normal', 'Moody Dark', 'Sepia Vintage', 'High Contrast'].map((preset) {
+          children: SettingsSave.visualPresets.values.map((preset) {
             final isSelected = _workingSettings.visualPreset == preset;
             return ChoiceChip(
               label: Text(preset),
@@ -281,8 +282,8 @@ class _SettingsDialogState extends State<SettingsDialog>
           subtitle: 'Everything: the dungeon ambience and every sound effect',
           icon: Icons.volume_up_rounded,
           value: _workingSettings.masterVolume,
-          min: 0.0,
-          max: 1.0,
+          min: SettingsSave.minVolume,
+          max: SettingsSave.maxVolume,
           divisions: 20,
           valueLabel: '${(_workingSettings.masterVolume * 100).round()}%',
           onChanged: (val) {
@@ -298,8 +299,8 @@ class _SettingsDialogState extends State<SettingsDialog>
           subtitle: 'Combat, pickup, level-up, victory and defeat sounds',
           icon: Icons.graphic_eq_rounded,
           value: _workingSettings.sfxVolume,
-          min: 0.0,
-          max: 1.0,
+          min: SettingsSave.minVolume,
+          max: SettingsSave.maxVolume,
           divisions: 20,
           valueLabel: '${(_workingSettings.sfxVolume * 100).round()}%',
           onChanged: (val) {
