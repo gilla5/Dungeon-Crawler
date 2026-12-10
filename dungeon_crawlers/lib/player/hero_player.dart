@@ -33,27 +33,25 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   }) : super(
          life: maxLife,
          size: Vector2(
-           tileSize * 3.5 * (character.textureWidth / 96.0),
-           tileSize * 3.5 * (character.textureHeight / 84.0),
+           tileSize *
+               _knightSizeInTiles *
+               (character.textureWidth / _knightFrameWidth),
+           tileSize *
+               _knightSizeInTiles *
+               (character.textureHeight / _knightFrameHeight),
          ),
-         speed: tileSize * 4.5 * sensitivity,
+         speed: tileSize * _tilesPerSecond * sensitivity,
          animation: SimpleDirectionAnimation(
            idleRight: _loadAnimation(
+             character,
              character.idleAsset,
-             amount: character.idleFrames,
-             textureSize: Vector2(
-               character.textureWidth.toDouble(),
-               character.textureHeight.toDouble(),
-             ),
+             frames: character.idleFrames,
              stepTime: 0.12,
            ),
            runRight: _loadAnimation(
+             character,
              character.runAsset ?? character.walkAsset,
-             amount: character.runFrames,
-             textureSize: Vector2(
-               character.textureWidth.toDouble(),
-               character.textureHeight.toDouble(),
-             ),
+             frames: character.runFrames,
              stepTime: 0.1,
            ),
          ),
@@ -144,6 +142,17 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     onLifeUpdate?.call(life.value, life.max);
   }
 
+  /// The Dark Knight's sprite is drawn this many tiles wide and tall, from a
+  /// [_knightFrameWidth] by [_knightFrameHeight] frame. Every other
+  /// character's frame is drawn at the same scale, so their art matches.
+  static const _knightSizeInTiles = 3.5;
+  static const _knightFrameWidth = 96.0;
+  static const _knightFrameHeight = 84.0;
+
+  /// How far the hero walks in a second, in tiles, at a joystick
+  /// sensitivity of 1.
+  static const _tilesPerSecond = 4.5;
+
   /// Side of the hero's collision square, in tiles. This is the size the Dark
   /// Knight has always had: 28% of its 3.5-tile sprite.
   static const _bodySizeInTiles = 0.98;
@@ -174,18 +183,23 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     }
   }
 
+  /// Loads one of [character]'s sheets: [frames] frames side by side, each
+  /// the size of the character's frame.
   static Future<SpriteAnimation> _loadAnimation(
+    PlayableCharacter character,
     String path, {
-    required int amount,
-    required Vector2 textureSize,
-    double stepTime = 0.1,
+    required int frames,
+    required double stepTime,
   }) {
     return SpriteAnimation.load(
       path,
       SpriteAnimationData.sequenced(
-        amount: amount,
+        amount: frames,
         stepTime: stepTime,
-        textureSize: textureSize,
+        textureSize: Vector2(
+          character.textureWidth.toDouble(),
+          character.textureHeight.toDouble(),
+        ),
       ),
     );
   }
@@ -194,7 +208,7 @@ class HeroPlayer extends SimplePlayer with WithCollision {
   void update(double dt) {
     super.update(dt);
     final sensitivity = GameSettingsController.instance.value.joystickSensitivity;
-    speed = tileSize * 4.5 * sensitivity;
+    speed = tileSize * _tilesPerSecond * sensitivity;
     _combat.tick(dt);
     if (_hurtFlash > 0) _hurtFlash -= dt;
     if (_levelUpGlow > 0) _levelUpGlow -= dt;
@@ -266,25 +280,37 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     super.onJoystickChangeDirectional(event);
   }
 
+  /// The action ids that strike, guard and jump. Bonfire's keyboard
+  /// controller sends the key itself; the plain numbers are joystick
+  /// action ids and key ids.
+  static final Set<Object> _attackIds = {
+    1,
+    LogicalKeyboardKey.space,
+    LogicalKeyboardKey.space.keyId,
+  };
+  static final Set<Object> _defendIds = {
+    2,
+    LogicalKeyboardKey.shift,
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+    LogicalKeyboardKey.keyF,
+    LogicalKeyboardKey.keyF.keyId,
+  };
+  static final Set<Object> _jumpIds = {
+    3,
+    LogicalKeyboardKey.keyJ,
+    LogicalKeyboardKey.keyJ.keyId,
+  };
+
   @override
   void onJoystickAction(JoystickActionEvent event) {
-    if (event.event == ActionEvent.DOWN) {
-      if (event.id == 1 ||
-          event.id == LogicalKeyboardKey.space ||
-          event.id == LogicalKeyboardKey.space.keyId) {
-        execAttack();
-      } else if (event.id == 2 ||
-          event.id == LogicalKeyboardKey.shift ||
-          event.id == LogicalKeyboardKey.shiftLeft ||
-          event.id == LogicalKeyboardKey.shiftRight ||
-          event.id == LogicalKeyboardKey.keyF ||
-          event.id == LogicalKeyboardKey.keyF.keyId) {
-        execDefend();
-      } else if (event.id == 3 ||
-          event.id == LogicalKeyboardKey.keyJ ||
-          event.id == LogicalKeyboardKey.keyJ.keyId) {
-        execJump();
-      }
+    if (event.event != ActionEvent.DOWN) return;
+    if (_attackIds.contains(event.id)) {
+      execAttack();
+    } else if (_defendIds.contains(event.id)) {
+      execDefend();
+    } else if (_jumpIds.contains(event.id)) {
+      execJump();
     }
   }
 
@@ -295,14 +321,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     // refused sounds at the press.
     gameSounds.play(Sfx.swordSwing);
 
-    if (character.attackAsset != null) {
+    final swing = character.attackAsset;
+    if (swing != null) {
       final anim = await _loadAnimation(
-        character.attackAsset!,
-        amount: character.attackFrames,
-        textureSize: Vector2(
-          character.textureWidth.toDouble(),
-          character.textureHeight.toDouble(),
-        ),
+        character,
+        swing,
+        frames: character.attackFrames,
         stepTime: 0.08,
       );
       // The hero may have died while the animation loaded.
@@ -342,14 +366,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     // The guard is up from this moment for [HeroCombat.defendWindow], and
     // the tint in [_updateTint] shows it for as long. The animation is extra,
     // for a character that has one.
-    if (character.defendAsset != null) {
+    final guard = character.defendAsset;
+    if (guard != null) {
       final anim = await _loadAnimation(
-        character.defendAsset!,
-        amount: character.defendFrames,
-        textureSize: Vector2(
-          character.textureWidth.toDouble(),
-          character.textureHeight.toDouble(),
-        ),
+        character,
+        guard,
+        frames: character.defendFrames,
         stepTime: 0.1,
       );
       if (_isDead) return;
@@ -362,14 +384,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     if (_isJumping || _isDead) return;
     _isJumping = true;
 
-    if (character.jumpAsset != null) {
+    final jump = character.jumpAsset;
+    if (jump != null) {
       final anim = await _loadAnimation(
-        character.jumpAsset!,
-        amount: character.jumpFrames,
-        textureSize: Vector2(
-          character.textureWidth.toDouble(),
-          character.textureHeight.toDouble(),
-        ),
+        character,
+        jump,
+        frames: character.jumpFrames,
         stepTime: 0.09,
       );
       if (_isDead) {
@@ -391,14 +411,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
 
   Future<void> _playHurtAnimation() async {
     if (_isDead) return;
-    if (character.hurtAsset != null) {
+    final hurt = character.hurtAsset;
+    if (hurt != null) {
       final anim = await _loadAnimation(
-        character.hurtAsset!,
-        amount: character.hurtFrames,
-        textureSize: Vector2(
-          character.textureWidth.toDouble(),
-          character.textureHeight.toDouble(),
-        ),
+        character,
+        hurt,
+        frames: character.hurtFrames,
         stepTime: 0.08,
       );
       // Must not replace the death animation of a hit that killed.
@@ -414,14 +432,12 @@ class HeroPlayer extends SimplePlayer with WithCollision {
     idle();
     stop();
 
-    if (character.deathAsset != null) {
+    final death = character.deathAsset;
+    if (death != null) {
       final anim = await _loadAnimation(
-        character.deathAsset!,
-        amount: character.deathFrames,
-        textureSize: Vector2(
-          character.textureWidth.toDouble(),
-          character.textureHeight.toDouble(),
-        ),
+        character,
+        death,
+        frames: character.deathFrames,
         stepTime: 0.1,
       );
 
