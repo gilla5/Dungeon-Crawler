@@ -13,3 +13,9 @@ flutter run
 ```
 
 The start screen provides access to the map selection and game settings.
+
+## Documentation
+
+The full documentation is in [`../docs`](../docs/README.md): how to play,
+setup, architecture, game data, saves, testing, contributing and known
+issues.
