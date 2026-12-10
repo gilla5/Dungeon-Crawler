@@ -25,6 +25,7 @@ import '../progression/hero_progress.dart';
 import '../save/game_saves.dart';
 import '../save/run_checkpoint.dart';
 import '../settings/game_settings.dart';
+import '../ui/game_colors.dart';
 import 'dungeon_levels.dart';
 import '../menu/start_screen.dart';
 import '../settings/settings_dialog.dart';
@@ -484,16 +485,16 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       barrierDismissible: false,
       // Only its button closes it: see [_runOverDialog].
       builder: (context) => _runOverDialog(
-        backgroundColor: const Color(0xFF1C1510),
+        backgroundColor: GameColors.panel,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: Color(0xFFE7D2A4), width: 2),
+          side: const BorderSide(color: GameColors.gold, width: 2),
         ),
         title: const Text(
           'VICTORY',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFFE7D2A4),
+            color: GameColors.gold,
             fontSize: 28,
             fontWeight: FontWeight.bold,
             letterSpacing: 4,
@@ -507,7 +508,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
         actions: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8F351F),
+              backgroundColor: GameColors.ember,
               foregroundColor: Colors.white,
             ),
             onPressed: () {
@@ -587,7 +588,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
       barrierDismissible: false,
       // Only its buttons close it: see [_runOverDialog].
       builder: (context) => _runOverDialog(
-        backgroundColor: const Color(0xFF1C1510),
+        backgroundColor: GameColors.panel,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
           side: const BorderSide(color: Color(0xFFD32F2F), width: 2),
@@ -617,7 +618,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8F351F),
+              backgroundColor: GameColors.ember,
               foregroundColor: Colors.white,
             ),
             onPressed: () {
@@ -873,7 +874,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                               IconButton(
                                 onPressed: _openPauseMenu,
                                 tooltip: 'Pause',
-                                color: const Color(0xFFE7D2A4),
+                                color: GameColors.gold,
                                 icon: const Icon(Icons.pause_rounded),
                               ),
                               IconButton(
@@ -885,13 +886,13 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                               IconButton(
                                 onPressed: _openInGameSettings,
                                 tooltip: 'Game Settings',
-                                color: const Color(0xFFE7D2A4),
+                                color: GameColors.gold,
                                 icon: const Icon(Icons.settings_rounded),
                               ),
                               IconButton(
                                 onPressed: _openInventory,
                                 tooltip: 'Inventory',
-                                color: const Color(0xFFE7D2A4),
+                                color: GameColors.gold,
                                 icon: Badge(
                                   isLabelVisible: _inventory.potions > 0,
                                   label: Text('${_inventory.potions}'),
@@ -925,7 +926,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.75),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE7D2A4).withValues(alpha: 0.5)),
+                            border: Border.all(color: GameColors.gold.withValues(alpha: 0.5)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -1008,7 +1009,7 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                             child: Text(
                               _pickupMessage!,
                               style: const TextStyle(
-                                color: Color(0xFFE7D2A4),
+                                color: GameColors.gold,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 shadows: [Shadow(blurRadius: 4, color: Colors.black)],
@@ -1024,12 +1025,12 @@ class _GamePageState extends State<GamePage> with WidgetsBindingObserver {
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.82),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFE7D2A4).withValues(alpha: 0.6)),
+                            border: Border.all(color: GameColors.gold.withValues(alpha: 0.6)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFE7D2A4), size: 16),
+                              const Icon(Icons.lightbulb_outline_rounded, color: GameColors.gold, size: 16),
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(

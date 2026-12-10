@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../game/dungeon_levels.dart';
+import '../ui/game_colors.dart';
 import 'character_selection_screen.dart';
 
 class MapSelectionScreen extends StatelessWidget {
@@ -27,7 +28,7 @@ class MapSelectionScreen extends StatelessWidget {
                   'SELECT A DUNGEON',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFFE7D2A4),
+                    color: GameColors.gold,
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 3,

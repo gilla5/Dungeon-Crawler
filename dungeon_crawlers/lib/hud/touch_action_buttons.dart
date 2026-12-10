@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../ui/game_colors.dart';
+
 /// The on-screen attack and defend buttons, so the game can be played with no
 /// keyboard. They sit at the bottom right, opposite the joystick Bonfire draws
 /// at the bottom left, with the attack button level with the joystick.
@@ -72,7 +74,7 @@ class TouchActionButtons extends StatelessWidget {
                   child: _ActionButton(
                     label: 'Attack',
                     size: attackSize,
-                    color: const Color(0xFF8F351F).withValues(alpha: 0.8),
+                    color: GameColors.ember.withValues(alpha: 0.8),
                     onPressed: onAttack,
                     child: const _SwordIcon(size: 40),
                   ),
@@ -110,9 +112,6 @@ class _ActionButton extends StatefulWidget {
 }
 
 class _ActionButtonState extends State<_ActionButton> {
-  static const _gold = Color(0xFFE7D2A4);
-  static const _dark = Color(0xFF1C1510);
-
   bool _pressed = false;
 
   void _setPressed(bool pressed) {
@@ -147,11 +146,11 @@ class _ActionButtonState extends State<_ActionButton> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: _pressed ? _gold.withValues(alpha: 0.9) : widget.color,
-            border: Border.all(color: _gold.withValues(alpha: 0.8), width: 2),
+            color: _pressed ? GameColors.gold.withValues(alpha: 0.9) : widget.color,
+            border: Border.all(color: GameColors.gold.withValues(alpha: 0.8), width: 2),
           ),
           child: IconTheme.merge(
-            data: IconThemeData(color: _pressed ? _dark : _gold),
+            data: IconThemeData(color: _pressed ? GameColors.panel : GameColors.gold),
             child: widget.child,
           ),
         ),

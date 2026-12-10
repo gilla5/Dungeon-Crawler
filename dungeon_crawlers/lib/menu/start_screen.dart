@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../ui/game_colors.dart';
 import 'continue_button.dart';
 import '../save/game_saves.dart';
 import '../save/run_checkpoint.dart';
@@ -130,7 +131,7 @@ class _StartScreenState extends State<StartScreen>
                         Text(
                           'DUNGEON',
                           style: TextStyle(
-                            color: Color(0xFFE7D2A4),
+                            color: GameColors.gold,
                             fontSize: 48,
                             fontWeight: FontWeight.w900,
                             letterSpacing: 8,
@@ -298,10 +299,10 @@ class _MenuButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: subdued
               ? Colors.black.withValues(alpha: 0.52)
-              : const Color(0xFF8F351F),
+              : GameColors.ember,
           foregroundColor: Colors.white,
           side: BorderSide(
-            color: subdued ? Colors.white38 : const Color(0xFFE7D2A4),
+            color: subdued ? Colors.white38 : GameColors.gold,
           ),
           textStyle: const TextStyle(
             fontWeight: FontWeight.bold,

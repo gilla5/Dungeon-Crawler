@@ -2,6 +2,8 @@ import 'package:bonfire/bonfire.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../ui/game_colors.dart';
+
 /// The menu shown while the player has paused the game: carry on, change
 /// the settings, or leave for the main menu.
 ///
@@ -26,8 +28,6 @@ class PauseMenu extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback onQuit;
 
-  static const _gold = Color(0xFFE7D2A4);
-
   @override
   Widget build(BuildContext context) {
     return CallbackShortcuts(
@@ -37,16 +37,16 @@ class PauseMenu extends StatelessWidget {
       child: Focus(
         autofocus: true,
         child: AlertDialog(
-          backgroundColor: const Color(0xFF1C1510),
+          backgroundColor: GameColors.panel,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
-            side: const BorderSide(color: _gold, width: 2),
+            side: const BorderSide(color: GameColors.gold, width: 2),
           ),
           title: const Text(
             'PAUSED',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: _gold,
+              color: GameColors.gold,
               fontSize: 24,
               fontWeight: FontWeight.bold,
               letterSpacing: 4,
@@ -61,7 +61,7 @@ class PauseMenu extends StatelessWidget {
               children: [
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8F351F),
+                    backgroundColor: GameColors.ember,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(200, 48),
                   ),
@@ -72,8 +72,8 @@ class PauseMenu extends StatelessWidget {
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _gold,
-                    side: const BorderSide(color: _gold),
+                    foregroundColor: GameColors.gold,
+                    side: const BorderSide(color: GameColors.gold),
                     minimumSize: const Size(200, 48),
                   ),
                   onPressed: onSettings,

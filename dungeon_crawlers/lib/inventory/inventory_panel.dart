@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../hud/life_text.dart';
 import '../progression/hero_progress.dart';
+import '../ui/game_colors.dart';
 import 'inventory.dart';
 
 /// Inventory and equipment dialog: one weapon slot and the carried items,
@@ -30,21 +31,19 @@ class InventoryPanel extends StatelessWidget {
   /// the callbacks are. Null for a panel that is not to show them.
   final HeroProgress? progress;
 
-  static const _gold = Color(0xFFE7D2A4);
-
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1C1510),
+      backgroundColor: GameColors.panel,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
-        side: const BorderSide(color: _gold, width: 2),
+        side: const BorderSide(color: GameColors.gold, width: 2),
       ),
       title: const Text(
         'INVENTORY',
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: _gold,
+          color: GameColors.gold,
           fontSize: 22,
           fontWeight: FontWeight.bold,
           letterSpacing: 4,
@@ -148,7 +147,7 @@ class InventoryPanel extends StatelessWidget {
     return Text(
       text,
       style: const TextStyle(
-        color: _gold,
+        color: GameColors.gold,
         fontSize: 12,
         fontWeight: FontWeight.bold,
         letterSpacing: 2,
@@ -195,7 +194,7 @@ class InventoryPanel extends StatelessWidget {
           const SizedBox(width: 8),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8F351F),
+              backgroundColor: GameColors.ember,
               foregroundColor: Colors.white,
             ),
             onPressed: onPressed,

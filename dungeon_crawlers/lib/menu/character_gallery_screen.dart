@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../player/playable_character.dart';
+import '../ui/game_colors.dart';
 import 'character_widgets.dart';
 
 class CharacterGalleryScreen extends StatelessWidget {
@@ -27,7 +28,7 @@ class CharacterGalleryScreen extends StatelessWidget {
                   'MEET THE CRAWLERS',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFFE7D2A4),
+                    color: GameColors.gold,
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 2,

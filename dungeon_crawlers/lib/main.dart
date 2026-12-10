@@ -7,6 +7,7 @@ import 'menu/start_screen.dart';
 import 'save/game_saves.dart';
 import 'save/prefs_save_store.dart';
 import 'settings/game_settings.dart';
+import 'ui/game_colors.dart';
 
 export 'game/game_page.dart' show GamePage;
 export 'menu/character_gallery_screen.dart' show CharacterGalleryScreen;
@@ -72,7 +73,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF3D2C1E),
+          seedColor: GameColors.wood,
           brightness: Brightness.dark,
         ),
       ),

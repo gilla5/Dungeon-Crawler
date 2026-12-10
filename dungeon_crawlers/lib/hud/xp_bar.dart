@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../progression/hero_progress.dart';
+import '../ui/game_colors.dart';
 
 // The hero's level and experience on the HUD, as two small pieces that sit
 // in the health panel. Each listens to the progress itself, so a kill
@@ -19,7 +20,7 @@ class LevelLabel extends StatelessWidget {
       builder: (context, _) => Text(
         'LV ${progress.level}',
         style: const TextStyle(
-          color: Color(0xFFE7D2A4),
+          color: GameColors.gold,
           fontSize: 11,
           fontWeight: FontWeight.bold,
           letterSpacing: 1,
@@ -59,7 +60,7 @@ class XpBar extends StatelessWidget {
           builder: (context, _) => LinearProgressIndicator(
             value: progress.fraction,
             backgroundColor: Colors.white12,
-            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFE7D2A4)),
+            valueColor: const AlwaysStoppedAnimation<Color>(GameColors.gold),
             semanticsLabel: 'Experience towards the next level',
             // A share, as the boss's bar gives: Flutter takes nothing but
             // a number for the value of a progress bar.

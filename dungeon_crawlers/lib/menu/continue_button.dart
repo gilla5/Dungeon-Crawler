@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ui/game_colors.dart';
+
 /// The start screen's way back into a saved run: CONTINUE, with [summary]
 /// under it saying which run that is.
 class ContinueButton extends StatelessWidget {
@@ -26,15 +28,15 @@ class ContinueButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF8F351F),
+          backgroundColor: GameColors.ember,
           foregroundColor: Colors.white,
-          side: const BorderSide(color: Color(0xFFE7D2A4), width: 2),
+          side: const BorderSide(color: GameColors.gold, width: 2),
           padding: const EdgeInsets.symmetric(horizontal: 14),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.restore_rounded, color: Color(0xFFE7D2A4)),
+            const Icon(Icons.restore_rounded, color: GameColors.gold),
             const SizedBox(width: 10),
             Flexible(
               child: Column(
@@ -55,7 +57,7 @@ class ContinueButton extends StatelessWidget {
                       summary,
                       maxLines: 1,
                       style: const TextStyle(
-                        color: Color(0xFFE7D2A4),
+                        color: GameColors.gold,
                         fontSize: 11,
                         fontWeight: FontWeight.normal,
                       ),

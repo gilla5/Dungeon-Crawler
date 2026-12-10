@@ -4,6 +4,7 @@ import '../player/playable_character.dart';
 import '../save/game_saves.dart';
 import '../game/dungeon_levels.dart';
 import '../game/game_page.dart';
+import '../ui/game_colors.dart';
 import 'character_widgets.dart';
 
 class CharacterSelectionScreen extends StatefulWidget {
@@ -42,14 +43,14 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
         final replace = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF1C1510),
+            backgroundColor: GameColors.panel,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
-              side: const BorderSide(color: Color(0xFFE7D2A4), width: 2),
+              side: const BorderSide(color: GameColors.gold, width: 2),
             ),
             title: const Text(
               'Start a new run?',
-              style: TextStyle(color: Color(0xFFE7D2A4)),
+              style: TextStyle(color: GameColors.gold),
             ),
             content: Text(
               'The saved run will be replaced:\n${runSummary(saved)}',
@@ -65,7 +66,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF8F351F),
+                  backgroundColor: GameColors.ember,
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () => Navigator.of(context).pop(true),
@@ -138,13 +139,13 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
       height: 56,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF8F351F),
+          backgroundColor: GameColors.ember,
           foregroundColor: Colors.white,
           elevation: 8,
           shadowColor: Colors.black,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(6),
-            side: const BorderSide(color: Color(0xFFE7D2A4), width: 2),
+            side: const BorderSide(color: GameColors.gold, width: 2),
           ),
         ),
         onPressed: () => _enterDungeon(selected),
@@ -156,7 +157,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
               const Icon(
                 Icons.local_fire_department_rounded,
                 size: 26,
-                color: Color(0xFFE7D2A4),
+                color: GameColors.gold,
               ),
               const SizedBox(width: 8),
               Text(
@@ -180,7 +181,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
         title: const Text(
           'SELECT YOUR CRAWLER',
           style: TextStyle(
-            color: Color(0xFFE7D2A4),
+            color: GameColors.gold,
             fontWeight: FontWeight.bold,
             letterSpacing: 3,
           ),
@@ -213,9 +214,9 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF3D2C1E),
+                          color: GameColors.wood,
                           border: Border.all(
-                            color: const Color(0xFFE7D2A4),
+                            color: GameColors.gold,
                             width: 1.5,
                           ),
                           borderRadius: BorderRadius.circular(4),
@@ -232,13 +233,13 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                             Icon(
                               Icons.groups_2_outlined,
                               size: 18,
-                              color: Color(0xFFE7D2A4),
+                              color: GameColors.gold,
                             ),
                             SizedBox(width: 8),
                             Text(
                               'DUNGEON HEROES',
                               style: TextStyle(
-                                color: Color(0xFFE7D2A4),
+                                color: GameColors.gold,
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 2,
@@ -254,7 +255,7 @@ class _CharacterSelectionScreenState extends State<CharacterSelectionScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.8),
-                          border: Border.all(color: const Color(0xFF8F351F)),
+                          border: Border.all(color: GameColors.ember),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
@@ -329,7 +330,7 @@ class _DungeonRosterTile extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: selected ? const Color(0xFFE7D2A4) : const Color(0xFF3D2C1E),
+          color: selected ? GameColors.gold : GameColors.wood,
           width: selected ? 3.0 : 1.5,
         ),
         boxShadow: selected
@@ -384,14 +385,14 @@ class _DungeonRosterTile extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF3D2C1E),
-                      border: Border.all(color: const Color(0xFFE7D2A4)),
+                      color: GameColors.wood,
+                      border: Border.all(color: GameColors.gold),
                       borderRadius: BorderRadius.circular(3),
                     ),
                     child: const Text(
                       'ACTIVE',
                       style: TextStyle(
-                        color: Color(0xFFE7D2A4),
+                        color: GameColors.gold,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1,
@@ -409,12 +410,12 @@ class _DungeonRosterTile extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
                     color: selected
-                        ? const Color(0xFF3D2C1E)
+                        ? GameColors.wood
                         : Colors.black.withValues(alpha: 0.85),
                     border: Border(
                       top: BorderSide(
                         color: selected
-                            ? const Color(0xFFE7D2A4)
+                            ? GameColors.gold
                             : Colors.white12,
                         width: 1,
                       ),
@@ -425,7 +426,7 @@ class _DungeonRosterTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: selected
-                          ? const Color(0xFFE7D2A4)
+                          ? GameColors.gold
                           : Colors.white70,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -452,9 +453,9 @@ class _DungeonHeroShowcase extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1510),
+        color: GameColors.panel,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE7D2A4), width: 1.5),
+        border: Border.all(color: GameColors.gold, width: 1.5),
         boxShadow: const [
           BoxShadow(
             color: Colors.black87,
@@ -478,7 +479,7 @@ class _DungeonHeroShowcase extends StatelessWidget {
                   character.name.toUpperCase(),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Color(0xFFE7D2A4),
+                    color: GameColors.gold,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.5,

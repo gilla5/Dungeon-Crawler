@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../audio/game_audio.dart';
+import '../ui/game_colors.dart';
 import 'game_settings.dart';
 
 class SettingsDialog extends StatefulWidget {
@@ -48,10 +49,10 @@ class _SettingsDialogState extends State<SettingsDialog>
     final dialogHeight = (media.height * 0.88).clamp(340.0, 580.0);
 
     return Dialog(
-      backgroundColor: const Color(0xFF1C1510),
+      backgroundColor: GameColors.panel,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE7D2A4), width: 1.5),
+        side: const BorderSide(color: GameColors.gold, width: 1.5),
       ),
       child: Container(
         width: dialogWidth,
@@ -64,7 +65,7 @@ class _SettingsDialogState extends State<SettingsDialog>
               children: [
                 const Icon(
                   Icons.settings_suggest_rounded,
-                  color: Color(0xFFE7D2A4),
+                  color: GameColors.gold,
                   size: 24,
                 ),
                 const SizedBox(width: 8),
@@ -73,7 +74,7 @@ class _SettingsDialogState extends State<SettingsDialog>
                     'GAME SETTINGS',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Color(0xFFE7D2A4),
+                      color: GameColors.gold,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 2,
@@ -91,8 +92,8 @@ class _SettingsDialogState extends State<SettingsDialog>
             // Tab Navigation (Scrollable on small screens)
             TabBar(
               controller: _tabController,
-              indicatorColor: const Color(0xFFE7D2A4),
-              labelColor: const Color(0xFFE7D2A4),
+              indicatorColor: GameColors.gold,
+              labelColor: GameColors.gold,
               unselectedLabelColor: Colors.white54,
               isScrollable: media.width < 450,
               labelStyle: const TextStyle(
@@ -136,11 +137,11 @@ class _SettingsDialogState extends State<SettingsDialog>
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8F351F),
+                    backgroundColor: GameColors.ember,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
-                      side: const BorderSide(color: Color(0xFFE7D2A4)),
+                      side: const BorderSide(color: GameColors.gold),
                     ),
                   ),
                   onPressed: _applyAndSave,
@@ -175,7 +176,7 @@ class _SettingsDialogState extends State<SettingsDialog>
         const Divider(color: Colors.white12, height: 20),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.touch_app_outlined, color: Color(0xFFE7D2A4)),
+          secondary: const Icon(Icons.touch_app_outlined, color: GameColors.gold),
           title: const Text(
             'ON-SCREEN CONTROLS',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
@@ -184,7 +185,7 @@ class _SettingsDialogState extends State<SettingsDialog>
             'Show the joystick and the attack and defend buttons',
             style: TextStyle(color: Colors.white70, fontSize: 11),
           ),
-          activeThumbColor: const Color(0xFFE7D2A4),
+          activeThumbColor: GameColors.gold,
           value: _workingSettings.showVirtualJoystick,
           onChanged: (val) {
             setState(() {
@@ -244,10 +245,10 @@ class _SettingsDialogState extends State<SettingsDialog>
             return ChoiceChip(
               label: Text(preset),
               selected: isSelected,
-              selectedColor: const Color(0xFF8F351F),
+              selectedColor: GameColors.ember,
               backgroundColor: const Color(0xFF2A2017),
               labelStyle: TextStyle(
-                color: isSelected ? const Color(0xFFE7D2A4) : Colors.white70,
+                color: isSelected ? GameColors.gold : Colors.white70,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 fontSize: 11,
               ),
@@ -326,7 +327,7 @@ class _SettingsDialogState extends State<SettingsDialog>
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFFE7D2A4)),
+          secondary: const Icon(Icons.lightbulb_outline_rounded, color: GameColors.gold),
           title: const Text(
             'SHOW HINTS & TIPS',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
@@ -335,7 +336,7 @@ class _SettingsDialogState extends State<SettingsDialog>
             'Display helpful controls and dungeon survival tips during gameplay',
             style: TextStyle(color: Colors.white70, fontSize: 11),
           ),
-          activeThumbColor: const Color(0xFFE7D2A4),
+          activeThumbColor: GameColors.gold,
           value: _workingSettings.showHints,
           onChanged: (val) {
             setState(() {
@@ -346,7 +347,7 @@ class _SettingsDialogState extends State<SettingsDialog>
         const Divider(color: Colors.white12, height: 20),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          secondary: const Icon(Icons.monitor_heart_outlined, color: Color(0xFFE7D2A4)),
+          secondary: const Icon(Icons.monitor_heart_outlined, color: GameColors.gold),
           title: const Text(
             'PERFORMANCE & FPS COUNTER',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
@@ -355,7 +356,7 @@ class _SettingsDialogState extends State<SettingsDialog>
             'Display real-time frame rate (FPS) overlay in game window',
             style: TextStyle(color: Colors.white70, fontSize: 11),
           ),
-          activeThumbColor: const Color(0xFFE7D2A4),
+          activeThumbColor: GameColors.gold,
           value: _workingSettings.showFps,
           onChanged: (val) {
             setState(() {
@@ -384,7 +385,7 @@ class _SettingsDialogState extends State<SettingsDialog>
       children: [
         Row(
           children: [
-            Icon(icon, color: const Color(0xFFE7D2A4), size: 18),
+            Icon(icon, color: GameColors.gold, size: 18),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -401,14 +402,14 @@ class _SettingsDialogState extends State<SettingsDialog>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF3D2C1E),
+                color: GameColors.wood,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFE7D2A4)),
+                border: Border.all(color: GameColors.gold),
               ),
               child: Text(
                 valueLabel,
                 style: const TextStyle(
-                  color: Color(0xFFE7D2A4),
+                  color: GameColors.gold,
                   fontWeight: FontWeight.bold,
                   fontSize: 11,
                 ),
@@ -423,10 +424,10 @@ class _SettingsDialogState extends State<SettingsDialog>
         ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: const Color(0xFF8F351F),
+            activeTrackColor: GameColors.ember,
             inactiveTrackColor: Colors.white12,
-            thumbColor: const Color(0xFFE7D2A4),
-            overlayColor: const Color(0xFFE7D2A4).withValues(alpha: 0.2),
+            thumbColor: GameColors.gold,
+            overlayColor: GameColors.gold.withValues(alpha: 0.2),
           ),
           child: Slider(
             value: value.clamp(min, max),
